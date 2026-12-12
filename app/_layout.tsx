@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { EntrenoProvider } from '@/lib/entreno';
 import { colors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -32,6 +33,8 @@ function Navegacion() {
       {/* Con sesión: la app. Sin sesión: inicio de sesión. */}
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="entreno-activo" options={{ ...cabecera, title: 'Entreno' }} />
+        <Stack.Screen name="ejercicios/selector" options={{ ...cabecera, title: 'Añadir ejercicios' }} />
         <Stack.Screen name="ejercicios/index" options={{ ...cabecera, title: 'Ejercicios' }} />
         <Stack.Screen name="ejercicios/formulario" options={{ ...cabecera, title: 'Nuevo ejercicio' }} />
         <Stack.Screen name="ejercicios/[id]" options={{ ...cabecera, title: 'Ejercicio' }} />
@@ -47,7 +50,9 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="light" />
-      <Navegacion />
+      <EntrenoProvider>
+        <Navegacion />
+      </EntrenoProvider>
     </AuthProvider>
   );
 }
