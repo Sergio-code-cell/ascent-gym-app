@@ -1,6 +1,12 @@
 import { supabase } from './supabase';
 
-export type SerieGuardada = { orden: number; peso_kg: number | null; reps: number | null };
+export type TipoSerieGuardada = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
+export type SerieGuardada = {
+  orden: number;
+  peso_kg: number | null;
+  reps: number | null;
+  tipo_serie: TipoSerieGuardada;
+};
 
 export type EntrenoGuardado = {
   id: string;
@@ -13,13 +19,15 @@ export type EntrenoGuardado = {
     id: string;
     orden: number;
     exercise_id: string;
+    notas: string | null;
+    superserie: number | null;
     exercises: { nombre: string; imagen_url: string | null } | null;
     workout_sets: SerieGuardada[];
   }[];
 };
 
 const CAMPOS =
-  'id, nombre, notas, inicio, fin, volumen_total, workout_exercises(id, orden, exercise_id, exercises(nombre, imagen_url), workout_sets(orden, peso_kg, reps))';
+  'id, nombre, notas, inicio, fin, volumen_total, workout_exercises(id, orden, exercise_id, notas, superserie, exercises(nombre, imagen_url), workout_sets(orden, peso_kg, reps, tipo_serie))';
 
 // La base de datos no garantiza el orden de las filas anidadas.
 function ordenar(entreno: EntrenoGuardado) {

@@ -9,6 +9,13 @@ import { mayuscula } from '@/lib/ejercicios';
 import { borrarEntreno, fecha, obtenerEntreno, type EntrenoGuardado } from '@/lib/historial';
 import { colors, radius, spacing } from '@/lib/theme';
 
+const LETRA_TIPO: Record<string, string> = { calentamiento: 'W', dropset: 'D', fallo: 'F' };
+const COLOR_TIPO: Record<string, string> = { calentamiento: colors.pr, dropset: colors.dropset, fallo: colors.danger };
+
+function letraGrupo(grupos: number[], grupo: number) {
+  return String.fromCharCode(65 + grupos.indexOf(grupo));
+}
+
 export default function DetalleEntreno() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [entreno, setEntreno] = useState<EntrenoGuardado | null>(null);
@@ -49,25 +56,34 @@ export default function DetalleEntreno() {
       <CifrasEntreno entreno={entreno} />
       {entreno.notas && <Texto>{entreno.notas}</Texto>}
 
-      {entreno.workout_exercises.map((e) => (
-        <Tarjeta key={e.id}>
-          <Pressable
-            onPress={() => router.push({ pathname: '/ejercicios/[id]', params: { id: e.exercise_id } })}
-            style={s.ejercicio}
-          >
-            <Image source={e.exercises?.imagen_url} style={s.miniatura} contentFit="cover" cachePolicy="memory-disk" />
-            <Text style={s.nombre}>{mayuscula(e.exercises?.nombre ?? 'Ejercicio')}</Text>
-          </Pressable>
-          {e.workout_sets.map((serie, i) => (
-            <View key={serie.orden} style={s.serie}>
-              <Text style={s.numero}>{i + 1}</Text>
-              <Text style={s.marca}>
-                {Number(serie.peso_kg ?? 0).toLocaleString('es-ES')} kg × {serie.reps}
-              </Text>
-            </View>
-          ))}
-        </Tarjeta>
-      ))}
+      {(() => {
+        const grupos = [
+          ...new Set(entreno.workout_exercises.map((e) => e.superserie).filter((g): g is number => !!g)),
+        ];
+        return entreno.workout_exercises.map((e) => (
+          <Tarjeta key={e.id}>
+            {e.superserie != null && <Texto apagado>Superserie {letraGrupo(grupos, e.superserie)}</Texto>}
+            <Pressable
+              onPress={() => router.push({ pathname: '/ejercicios/[id]', params: { id: e.exercise_id } })}
+              style={s.ejercicio}
+            >
+              <Image source={e.exercises?.imagen_url} style={s.miniatura} contentFit="cover" cachePolicy="memory-disk" />
+              <Text style={s.nombre}>{mayuscula(e.exercises?.nombre ?? 'Ejercicio')}</Text>
+            </Pressable>
+            {e.notas && <Texto apagado>{e.notas}</Texto>}
+            {e.workout_sets.map((serie, i) => (
+              <View key={serie.orden} style={s.serie}>
+                <Text style={[s.numero, serie.tipo_serie !== 'normal' && { color: COLOR_TIPO[serie.tipo_serie] }]}>
+                  {serie.tipo_serie !== 'normal' ? LETRA_TIPO[serie.tipo_serie] : i + 1}
+                </Text>
+                <Text style={s.marca}>
+                  {Number(serie.peso_kg ?? 0).toLocaleString('es-ES')} kg × {serie.reps}
+                </Text>
+              </View>
+            ))}
+          </Tarjeta>
+        ));
+      })()}
 
       <Boton
         titulo="Borrar entreno"

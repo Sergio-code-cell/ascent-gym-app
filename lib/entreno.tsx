@@ -4,8 +4,14 @@ import { Vibration } from 'react-native';
 import { useAuth } from './auth';
 import type { EjercicioResumen } from './ejercicios';
 
+export type TipoSerie = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
+const ORDEN_TIPOS: TipoSerie[] = ['normal', 'calentamiento', 'dropset', 'fallo'];
+export function siguienteTipo(tipo: TipoSerie): TipoSerie {
+  return ORDEN_TIPOS[(ORDEN_TIPOS.indexOf(tipo) + 1) % ORDEN_TIPOS.length];
+}
+
 // Peso y reps se guardan como texto, tal como se escriben ("22," mientras se teclea).
-export type Serie = { clave: string; peso: string; reps: string; hecha: boolean };
+export type Serie = { clave: string; peso: string; reps: string; hecha: boolean; tipo: TipoSerie };
 
 export type EjercicioEntreno = {
   clave: string;
@@ -14,6 +20,8 @@ export type EjercicioEntreno = {
   imagen_url: string | null;
   series: Serie[];
   descanso?: number; // segundos; 0 = sin temporizador
+  notas?: string;
+  superserie?: number | null; // mismo número = mismo grupo; adyacentes en la lista
 };
 
 // El descanso se guarda como hora de fin para que siga contando aunque se cierre la app.
@@ -49,6 +57,7 @@ const nuevaSerie = (anterior?: Serie): Serie => ({
   peso: anterior?.peso ?? '',
   reps: anterior?.reps ?? '',
   hecha: false,
+  tipo: 'normal',
 });
 
 type Contexto = {
@@ -65,6 +74,10 @@ type Contexto = {
   empezarDescanso: (segundos: number) => void;
   ajustarDescanso: (segundos: number) => void;
   saltarDescanso: () => void;
+  cambiarNotas: (ejercicio: string, notas: string) => void;
+  moverEjercicio: (ejercicio: string, direccion: -1 | 1) => void;
+  agruparSuperserie: (ejercicios: string[]) => void;
+  quitarDeSuperserie: (ejercicio: string) => void;
 };
 
 const EntrenoContext = createContext<Contexto | null>(null);
@@ -178,6 +191,40 @@ export function EntrenoProvider({ children }: { children: ReactNode }) {
           : entreno
       ),
     saltarDescanso: () => cambiar((entreno) => ({ ...entreno, descanso: null })),
+    cambiarNotas: (clave, notas) => cambiarEjercicio(clave, (e) => ({ ...e, notas })),
+    moverEjercicio: (clave, direccion) =>
+      cambiar((entreno) => {
+        const i = entreno.ejercicios.findIndex((e) => e.clave === clave);
+        const j = i + direccion;
+        if (i < 0 || j < 0 || j >= entreno.ejercicios.length) return entreno;
+        const ejercicios = [...entreno.ejercicios];
+        [ejercicios[i], ejercicios[j]] = [ejercicios[j], ejercicios[i]];
+        return { ...entreno, ejercicios };
+      }),
+    // Agrupa los ejercicios elegidos como superserie, dejándolos uno junto a otro.
+    agruparSuperserie: (claves) =>
+      cambiar((entreno) => {
+        const grupo = Math.max(0, ...entreno.ejercicios.map((e) => e.superserie ?? 0)) + 1;
+        const idx = entreno.ejercicios.findIndex((e) => e.clave === claves[0]);
+        const resto = entreno.ejercicios.filter((e) => !claves.includes(e.clave));
+        const elegidos = claves
+          .map((c) => entreno.ejercicios.find((e) => e.clave === c))
+          .filter((e): e is EjercicioEntreno => !!e)
+          .map((e) => ({ ...e, superserie: grupo }));
+        const ejercicios = [...resto.slice(0, idx), ...elegidos, ...resto.slice(idx)];
+        return { ...entreno, ejercicios };
+      }),
+    quitarDeSuperserie: (clave) =>
+      cambiar((entreno) => {
+        const ejercicio = entreno.ejercicios.find((e) => e.clave === clave);
+        const grupo = ejercicio?.superserie;
+        let ejercicios = entreno.ejercicios.map((e) => (e.clave === clave ? { ...e, superserie: null } : e));
+        // Si solo queda uno en el grupo, deja de ser superserie.
+        if (grupo && ejercicios.filter((e) => e.superserie === grupo).length === 1) {
+          ejercicios = ejercicios.map((e) => (e.superserie === grupo ? { ...e, superserie: null } : e));
+        }
+        return { ...entreno, ejercicios };
+      }),
   };
 
   return <EntrenoContext.Provider value={valor}>{children}</EntrenoContext.Provider>;

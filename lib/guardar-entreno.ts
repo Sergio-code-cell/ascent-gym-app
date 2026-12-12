@@ -30,7 +30,15 @@ export async function guardarEntreno(entreno: EntrenoActivo, nombre: string, not
   try {
     const filas = await supabase
       .from('workout_exercises')
-      .insert(ejercicios.map((e, orden) => ({ workout_id: creado.id, exercise_id: e.exercise_id, orden })))
+      .insert(
+        ejercicios.map((e, orden) => ({
+          workout_id: creado.id,
+          exercise_id: e.exercise_id,
+          orden,
+          notas: e.notas || null,
+          superserie: e.superserie ?? null,
+        }))
+      )
       .select('id, orden');
     if (filas.error) throw filas.error;
 
@@ -41,6 +49,7 @@ export async function guardarEntreno(entreno: EntrenoActivo, nombre: string, not
         orden,
         peso_kg: aNumero(s.peso),
         reps: aNumero(s.reps),
+        tipo_serie: s.tipo,
         completada: true,
       }))
     );

@@ -34,8 +34,15 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
+// Letras A, B, C... para distinguir cada superserie.
+function letraGrupo(grupos: number[], grupo: number) {
+  return String.fromCharCode(65 + grupos.indexOf(grupo));
+}
+
 export default function EntrenoEnCurso() {
-  const { entreno, cargado, descartar } = useEntreno();
+  const { entreno, cargado, descartar, agruparSuperserie } = useEntreno();
+  const [seleccionando, setSeleccionando] = useState(false);
+  const [elegidos, setElegidos] = useState<string[]>([]);
 
   if (!entreno) {
     return (
@@ -46,6 +53,7 @@ export default function EntrenoEnCurso() {
   }
 
   const { series, volumen } = resumen(entreno);
+  const grupos = [...new Set(entreno.ejercicios.map((e) => e.superserie).filter((g): g is number => !!g))];
 
   function terminar() {
     if (series === 0) {
@@ -53,6 +61,16 @@ export default function EntrenoEnCurso() {
       return;
     }
     router.push('/terminar');
+  }
+
+  function alternarEleccion(clave: string) {
+    setElegidos((actuales) => (actuales.includes(clave) ? actuales.filter((c) => c !== clave) : [...actuales, clave]));
+  }
+
+  function confirmarSuperserie() {
+    agruparSuperserie(elegidos);
+    setSeleccionando(false);
+    setElegidos([]);
   }
 
   return (
@@ -71,21 +89,59 @@ export default function EntrenoEnCurso() {
 
       <ScrollView contentContainerStyle={s.contenido} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {entreno.ejercicios.length === 0 && <Texto apagado>Añade un ejercicio para empezar.</Texto>}
-        {entreno.ejercicios.map((e) => (
-          <BloqueEjercicio key={e.clave} ejercicio={e} />
-        ))}
-        <Boton titulo="Añadir ejercicios" variante="secundario" onPress={() => router.push('/ejercicios/selector')} />
-        <Boton titulo="Terminar entreno" onPress={terminar} />
-        <Boton
-          titulo="Descartar entreno"
-          variante="peligro"
-          onPress={() =>
-            confirmar('Descartar entreno', 'Se perderá todo lo anotado.', 'Descartar', () => {
-              descartar();
-              router.back();
-            })
-          }
-        />
+        {entreno.ejercicios.map((e, i) => {
+          const esPrimero = e.superserie != null && entreno.ejercicios[i - 1]?.superserie !== e.superserie;
+          return (
+            <BloqueEjercicio
+              key={e.clave}
+              ejercicio={e}
+              etiquetaSuperserie={e.superserie != null ? `Superserie ${letraGrupo(grupos, e.superserie)}` : undefined}
+              esPrimeroDeSuperserie={esPrimero}
+              seleccionando={seleccionando}
+              seleccionado={elegidos.includes(e.clave)}
+              onAlternarSeleccion={() => alternarEleccion(e.clave)}
+              puedeSubir={!seleccionando && i > 0}
+              puedeBajar={!seleccionando && i < entreno.ejercicios.length - 1}
+            />
+          );
+        })}
+
+        {seleccionando ? (
+          <>
+            <Texto apagado>Elige 2 o más ejercicios para unirlos en superserie.</Texto>
+            <Boton
+              titulo={elegidos.length >= 2 ? `Unir en superserie (${elegidos.length})` : 'Elige al menos 2'}
+              onPress={confirmarSuperserie}
+              estilo={elegidos.length < 2 ? { opacity: 0.5 } : undefined}
+            />
+            <Boton
+              titulo="Cancelar"
+              variante="secundario"
+              onPress={() => {
+                setSeleccionando(false);
+                setElegidos([]);
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Boton titulo="Añadir ejercicios" variante="secundario" onPress={() => router.push('/ejercicios/selector')} />
+            {entreno.ejercicios.length >= 2 && (
+              <Boton titulo="Crear superserie" variante="secundario" onPress={() => setSeleccionando(true)} />
+            )}
+            <Boton titulo="Terminar entreno" onPress={terminar} />
+            <Boton
+              titulo="Descartar entreno"
+              variante="peligro"
+              onPress={() =>
+                confirmar('Descartar entreno', 'Se perderá todo lo anotado.', 'Descartar', () => {
+                  descartar();
+                  router.back();
+                })
+              }
+            />
+          </>
+        )}
       </ScrollView>
 
       {entreno.descanso && <BarraDescanso descanso={entreno.descanso} />}
