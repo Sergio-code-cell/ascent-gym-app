@@ -265,3 +265,24 @@ create policy "series de mis entrenos" on workout_sets for all to authenticated
                  where we.id = workout_exercise_id and w.owner_id = (select auth.uid())))
   with check (exists (select 1 from workout_exercises we join workouts w on w.id = we.workout_id
                  where we.id = workout_exercise_id and w.owner_id = (select auth.uid())));
+
+
+-- =====================================================================
+-- PERMISOS: el usuario con sesión puede usar las tablas (RLS decide las filas)
+-- =====================================================================
+grant usage on schema public to authenticated;
+
+grant select, update on public.profiles to authenticated;
+
+grant select, insert, update, delete on
+  public.exercises,
+  public.routine_folders,
+  public.routines,
+  public.routine_exercises,
+  public.routine_sets,
+  public.workouts,
+  public.workout_exercises,
+  public.workout_sets,
+  public.personal_records,
+  public.body_measurements
+to authenticated;
