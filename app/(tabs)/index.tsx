@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
 import { CifrasEntreno } from '@/components/cifras-entreno';
 import { Boton, Tarjeta, Texto } from '@/components/ui';
 import { mayuscula } from '@/lib/ejercicios';
@@ -84,6 +85,7 @@ export default function Inicio() {
       ListHeaderComponent={
         <View style={s.cabecera}>
           <Image source={require('@/assets/logo-horizontal.png')} style={s.logo} contentFit="contain" />
+          <BarraMiniEntreno />
           <Text style={s.seccion}>Rutinas</Text>
           <Tarjeta estilo={s.vacio}>
             <Ionicons name="folder-open-outline" size={28} color={colors.textMuted} />

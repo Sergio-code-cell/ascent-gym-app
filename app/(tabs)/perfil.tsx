@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
 import { Boton, Tarjeta, Texto } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -25,6 +26,7 @@ export default function PerfilPantalla() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.contenido}>
+      <BarraMiniEntreno />
       <View style={s.cabecera}>
         <View style={s.avatar}>
           <Text style={s.inicial}>{nombre.charAt(0).toUpperCase()}</Text>

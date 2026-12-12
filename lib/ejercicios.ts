@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
+export type TipoEjercicio = 'peso_reps' | 'reps' | 'tiempo' | 'distancia_tiempo';
+
+export const TIPOS_EJERCICIO: { valor: TipoEjercicio; texto: string }[] = [
+  { valor: 'peso_reps', texto: 'Peso y repeticiones' },
+  { valor: 'reps', texto: 'Solo repeticiones' },
+  { valor: 'tiempo', texto: 'Tiempo' },
+  { valor: 'distancia_tiempo', texto: 'Distancia y tiempo' },
+];
+
 export type EjercicioResumen = {
   id: string;
   owner_id: string | null;
@@ -9,6 +18,7 @@ export type EjercicioResumen = {
   musculo_principal: string;
   equipamiento: string | null;
   imagen_url: string | null;
+  tipo: TipoEjercicio;
 };
 
 export type Ejercicio = EjercicioResumen & {
@@ -43,7 +53,7 @@ async function descargarCatalogo(): Promise<EjercicioIndexado[]> {
   for (let desde = 0; ; desde += PAGINA) {
     const { data, error } = await supabase
       .from('exercises')
-      .select('id, owner_id, nombre, nombre_en, musculo_principal, equipamiento, imagen_url')
+      .select('id, owner_id, nombre, nombre_en, musculo_principal, equipamiento, imagen_url, tipo')
       .order('nombre')
       .order('id')
       .range(desde, desde + PAGINA - 1);
@@ -101,7 +111,7 @@ export async function obtenerEjercicio(id: string): Promise<Ejercicio> {
   const { data, error } = await supabase
     .from('exercises')
     .select(
-      'id, owner_id, nombre, nombre_en, musculo_principal, musculos_secundarios, parte_cuerpo, equipamiento, pasos, instrucciones, imagen_url, gif_url'
+      'id, owner_id, nombre, nombre_en, musculo_principal, musculos_secundarios, parte_cuerpo, equipamiento, pasos, instrucciones, imagen_url, gif_url, tipo'
     )
     .eq('id', id)
     .single();
@@ -115,6 +125,7 @@ export type DatosEjercicio = {
   musculos_secundarios: string[];
   equipamiento: string | null;
   instrucciones: string | null;
+  tipo: TipoEjercicio;
 };
 
 // Crea un ejercicio propio, o lo actualiza si se pasa su id.

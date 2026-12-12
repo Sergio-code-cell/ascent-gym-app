@@ -6,7 +6,7 @@ import { CifrasEntreno } from '@/components/cifras-entreno';
 import { Boton, Tarjeta, Texto, Titulo } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
 import { mayuscula } from '@/lib/ejercicios';
-import { borrarEntreno, fecha, obtenerEntreno, type EntrenoGuardado } from '@/lib/historial';
+import { borrarEntreno, fecha, obtenerEntreno, textoSerie, type EntrenoGuardado } from '@/lib/historial';
 import { colors, radius, spacing } from '@/lib/theme';
 
 const LETRA_TIPO: Record<string, string> = { calentamiento: 'W', dropset: 'D', fallo: 'F' };
@@ -77,7 +77,7 @@ export default function DetalleEntreno() {
                   {serie.tipo_serie !== 'normal' ? LETRA_TIPO[serie.tipo_serie] : i + 1}
                 </Text>
                 <Text style={s.marca}>
-                  {Number(serie.peso_kg ?? 0).toLocaleString('es-ES')} kg × {serie.reps}
+                  {textoSerie(serie)}
                 </Text>
               </View>
             ))}

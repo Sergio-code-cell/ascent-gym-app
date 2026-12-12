@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { anteriorDe } from '@/lib/anterior';
 import { avisar, confirmar } from '@/lib/avisos';
 import { mayuscula } from '@/lib/ejercicios';
+import type { TipoEjercicio } from '@/lib/ejercicios';
+import type { SerieGuardada } from '@/lib/historial';
 import {
   aNumero,
   DESCANSO_POR_DEFECTO,
@@ -24,23 +27,44 @@ const TIPOS: Record<Exclude<TipoSerie, 'normal'>, { letra: string; color: string
   fallo: { letra: 'F', color: colors.danger },
 };
 
+// Resumen corto de una serie anterior, para la columna "Anterior" (sin unidades, no hay sitio).
+function textoCorto(serie?: SerieGuardada) {
+  if (!serie) return '—';
+  if (serie.distancia_m != null) return `${serie.distancia_m}m`;
+  if (serie.peso_kg != null && serie.reps != null) return `${serie.peso_kg}×${serie.reps}`;
+  if (serie.reps != null) return `${serie.reps}`;
+  if (serie.duracion_s != null) return `${serie.duracion_s}s`;
+  return '—';
+}
+
+// Qué campo hay que rellenar para dar la serie por hecha, según el tipo de ejercicio.
+function faltaAlgo(tipo: TipoEjercicio, serie: Serie) {
+  if (tipo === 'tiempo') return !aNumero(serie.duracion);
+  if (tipo === 'distancia_tiempo') return !aNumero(serie.duracion) || !aNumero(serie.distancia);
+  return !aNumero(serie.reps);
+}
+
 function FilaSerie({
   ejercicio,
+  tipo,
   serie,
   numero,
   descanso,
+  anterior,
 }: {
   ejercicio: string;
+  tipo: TipoEjercicio;
   serie: Serie;
   numero: number;
   descanso: number;
+  anterior?: SerieGuardada;
 }) {
   const { cambiarSerie, quitarSerie, empezarDescanso } = useEntreno();
   const especial = serie.tipo !== 'normal' ? TIPOS[serie.tipo] : null;
 
   function marcar() {
-    if (!serie.hecha && !aNumero(serie.reps)) {
-      avisar('Faltan las repeticiones', 'Escribe cuántas has hecho antes de marcar la serie.');
+    if (!serie.hecha && faltaAlgo(tipo, serie)) {
+      avisar('Faltan datos', 'Rellena los datos de la serie antes de marcarla.');
       return;
     }
     cambiarSerie(ejercicio, serie.clave, { hecha: !serie.hecha });
@@ -57,28 +81,61 @@ function FilaSerie({
       >
         <Text style={[s.numeroTexto, especial && { color: especial.color }]}>{especial ? especial.letra : numero}</Text>
       </Pressable>
-      <TextInput
-        value={serie.peso}
-        onChangeText={(peso) => cambiarSerie(ejercicio, serie.clave, { peso })}
-        keyboardType="decimal-pad"
-        placeholder="0"
-        placeholderTextColor={colors.textMuted}
-        selectTextOnFocus
-        maxLength={6}
-        accessibilityLabel={`Peso de la serie ${numero}`}
-        style={s.campo}
-      />
-      <TextInput
-        value={serie.reps}
-        onChangeText={(reps) => cambiarSerie(ejercicio, serie.clave, { reps: reps.replace(/\D/g, '') })}
-        keyboardType="number-pad"
-        placeholder="0"
-        placeholderTextColor={colors.textMuted}
-        selectTextOnFocus
-        maxLength={4}
-        accessibilityLabel={`Repeticiones de la serie ${numero}`}
-        style={s.campo}
-      />
+      <Text style={s.anterior} numberOfLines={1}>
+        {textoCorto(anterior)}
+      </Text>
+      {tipo === 'peso_reps' && (
+        <TextInput
+          value={serie.peso}
+          onChangeText={(peso) => cambiarSerie(ejercicio, serie.clave, { peso })}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          placeholderTextColor={colors.textMuted}
+          selectTextOnFocus
+          maxLength={6}
+          accessibilityLabel={`Peso de la serie ${numero}`}
+          style={s.campo}
+        />
+      )}
+      {tipo === 'distancia_tiempo' && (
+        <TextInput
+          value={serie.distancia}
+          onChangeText={(distancia) => cambiarSerie(ejercicio, serie.clave, { distancia })}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          placeholderTextColor={colors.textMuted}
+          selectTextOnFocus
+          maxLength={6}
+          accessibilityLabel={`Distancia de la serie ${numero}, en metros`}
+          style={s.campo}
+        />
+      )}
+      {(tipo === 'peso_reps' || tipo === 'reps') && (
+        <TextInput
+          value={serie.reps}
+          onChangeText={(reps) => cambiarSerie(ejercicio, serie.clave, { reps: reps.replace(/\D/g, '') })}
+          keyboardType="number-pad"
+          placeholder="0"
+          placeholderTextColor={colors.textMuted}
+          selectTextOnFocus
+          maxLength={4}
+          accessibilityLabel={`Repeticiones de la serie ${numero}`}
+          style={s.campo}
+        />
+      )}
+      {(tipo === 'tiempo' || tipo === 'distancia_tiempo') && (
+        <TextInput
+          value={serie.duracion}
+          onChangeText={(duracion) => cambiarSerie(ejercicio, serie.clave, { duracion: duracion.replace(/\D/g, '') })}
+          keyboardType="number-pad"
+          placeholder="Segundos"
+          placeholderTextColor={colors.textMuted}
+          selectTextOnFocus
+          maxLength={5}
+          accessibilityLabel={`Duración de la serie ${numero}, en segundos`}
+          style={s.campo}
+        />
+      )}
       <Pressable onPress={marcar} accessibilityLabel={`Marcar serie ${numero}`} style={s.check}>
         <Ionicons
           name={serie.hecha ? 'checkmark-circle' : 'checkmark-circle-outline'}
@@ -114,6 +171,17 @@ export function BloqueEjercicio({
   const { anadirSerie, quitarEjercicio, cambiarDescanso, cambiarNotas, moverEjercicio, quitarDeSuperserie } =
     useEntreno();
   const descanso = ejercicio.descanso ?? DESCANSO_POR_DEFECTO;
+  const [anterior, setAnterior] = useState<SerieGuardada[]>([]);
+
+  useEffect(() => {
+    let activo = true;
+    anteriorDe(ejercicio.exercise_id).then((series) => {
+      if (activo) setAnterior(series);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [ejercicio.exercise_id]);
   const [notasAbiertas, setNotasAbiertas] = useState(!!ejercicio.notas);
 
   return (
@@ -171,6 +239,13 @@ export function BloqueEjercicio({
                 />
               </Pressable>
               <Pressable
+                onPress={() => router.push({ pathname: '/ejercicios/selector', params: { sustituir: ejercicio.clave } })}
+                hitSlop={8}
+                accessibilityLabel="Sustituir ejercicio"
+              >
+                <Ionicons name="swap-horizontal-outline" size={20} color={colors.textMuted} />
+              </Pressable>
+              <Pressable
                 onPress={() =>
                   confirmar('Quitar ejercicio', 'Se borrarán sus series.', 'Quitar', () => quitarEjercicio(ejercicio.clave))
                 }
@@ -219,13 +294,28 @@ export function BloqueEjercicio({
 
           <View style={s.fila}>
             <Text style={[s.columna, s.numero]}>Serie</Text>
-            <Text style={[s.columna, s.encabezado]}>Kg</Text>
-            <Text style={[s.columna, s.encabezado]}>Reps</Text>
+            <Text style={[s.columna, s.anterior]}>Anterior</Text>
+            {ejercicio.tipo === 'peso_reps' && <Text style={[s.columna, s.encabezado]}>Kg</Text>}
+            {ejercicio.tipo === 'distancia_tiempo' && <Text style={[s.columna, s.encabezado]}>Metros</Text>}
+            {(ejercicio.tipo === 'peso_reps' || ejercicio.tipo === 'reps') && (
+              <Text style={[s.columna, s.encabezado]}>Reps</Text>
+            )}
+            {(ejercicio.tipo === 'tiempo' || ejercicio.tipo === 'distancia_tiempo') && (
+              <Text style={[s.columna, s.encabezado]}>Segundos</Text>
+            )}
             <View style={s.check} />
           </View>
 
           {ejercicio.series.map((serie, i) => (
-            <FilaSerie key={serie.clave} ejercicio={ejercicio.clave} serie={serie} numero={i + 1} descanso={descanso} />
+            <FilaSerie
+              key={serie.clave}
+              ejercicio={ejercicio.clave}
+              tipo={ejercicio.tipo}
+              serie={serie}
+              numero={i + 1}
+              descanso={descanso}
+              anterior={anterior[i]}
+            />
           ))}
 
           <Pressable onPress={() => anadirSerie(ejercicio.clave)} style={s.anadir}>
@@ -282,6 +372,7 @@ const s = StyleSheet.create({
   columna: { color: colors.textMuted, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   encabezado: { flex: 1 },
   numero: { width: 44, alignItems: 'center', justifyContent: 'center' },
+  anterior: { width: 56, color: colors.textMuted, fontSize: 13, textAlign: 'center' },
   numeroTexto: { color: colors.text, fontSize: 15, fontWeight: '800' },
   campo: {
     flex: 1,

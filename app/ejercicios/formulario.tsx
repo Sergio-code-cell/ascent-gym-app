@@ -4,7 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { Filtro } from '@/components/filtro';
 import { Boton, Campo } from '@/components/ui';
 import { avisar } from '@/lib/avisos';
-import { guardarEjercicio, mayuscula, obtenerEjercicio, useCatalogo } from '@/lib/ejercicios';
+import { guardarEjercicio, mayuscula, obtenerEjercicio, TIPOS_EJERCICIO, useCatalogo, type TipoEjercicio } from '@/lib/ejercicios';
 import { colors, radius, spacing } from '@/lib/theme';
 
 function valoresUnicos(valores: (string | null)[]) {
@@ -20,6 +20,7 @@ export default function FormularioEjercicio() {
   const [secundarios, setSecundarios] = useState<string[]>([]);
   const [equipo, setEquipo] = useState<string | null>(null);
   const [instrucciones, setInstrucciones] = useState('');
+  const [tipo, setTipo] = useState<TipoEjercicio>('peso_reps');
   const [cargando, setCargando] = useState(!!id);
   const [guardando, setGuardando] = useState(false);
 
@@ -32,6 +33,7 @@ export default function FormularioEjercicio() {
         setSecundarios(e.musculos_secundarios);
         setEquipo(e.equipamiento);
         setInstrucciones(e.instrucciones ?? '');
+        setTipo(e.tipo);
         setCargando(false);
       })
       .catch((e) => {
@@ -64,6 +66,7 @@ export default function FormularioEjercicio() {
           musculos_secundarios: secundarios.filter((m) => m !== musculo),
           equipamiento: equipo,
           instrucciones: instrucciones.trim() || null,
+          tipo,
         },
         id
       );
@@ -86,6 +89,17 @@ export default function FormularioEjercicio() {
           automaticallyAdjustKeyboardInsets
         >
           <Campo etiqueta="Nombre" value={nombre} onChangeText={setNombre} placeholder="Press inclinado en máquina" />
+
+          <View style={s.grupo}>
+            <Text style={s.etiqueta}>Cómo se registra</Text>
+            <View style={s.etiquetas}>
+              {TIPOS_EJERCICIO.map((t) => (
+                <Pressable key={t.valor} onPress={() => setTipo(t.valor)} style={[s.chip, tipo === t.valor && s.chipActivo]}>
+                  <Text style={[s.chipTexto, tipo === t.valor && { color: colors.bg }]}>{t.texto}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
 
           <View style={s.grupo}>
             <Text style={s.etiqueta}>Músculo principal</Text>

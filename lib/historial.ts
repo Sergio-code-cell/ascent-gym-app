@@ -5,8 +5,19 @@ export type SerieGuardada = {
   orden: number;
   peso_kg: number | null;
   reps: number | null;
+  duracion_s: number | null;
+  distancia_m: number | null;
   tipo_serie: TipoSerieGuardada;
 };
+
+export function textoSerie(serie: SerieGuardada) {
+  const partes: string[] = [];
+  if (serie.distancia_m != null) partes.push(`${serie.distancia_m} m`);
+  if (serie.peso_kg != null) partes.push(`${serie.peso_kg.toLocaleString('es-ES')} kg`);
+  if (serie.reps != null) partes.push(`${serie.reps} reps`);
+  if (serie.duracion_s != null) partes.push(`${serie.duracion_s} s`);
+  return partes.join(' × ') || '—';
+}
 
 export type EntrenoGuardado = {
   id: string;
@@ -27,7 +38,7 @@ export type EntrenoGuardado = {
 };
 
 const CAMPOS =
-  'id, nombre, notas, inicio, fin, volumen_total, workout_exercises(id, orden, exercise_id, notas, superserie, exercises(nombre, imagen_url), workout_sets(orden, peso_kg, reps, tipo_serie))';
+  'id, nombre, notas, inicio, fin, volumen_total, workout_exercises(id, orden, exercise_id, notas, superserie, exercises(nombre, imagen_url), workout_sets(orden, peso_kg, reps, duracion_s, distancia_m, tipo_serie))';
 
 // La base de datos no garantiza el orden de las filas anidadas.
 function ordenar(entreno: EntrenoGuardado) {

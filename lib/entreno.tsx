@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Vibration } from 'react-native';
 import { useAuth } from './auth';
-import type { EjercicioResumen } from './ejercicios';
+import type { EjercicioResumen, TipoEjercicio } from './ejercicios';
 
 export type TipoSerie = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
 const ORDEN_TIPOS: TipoSerie[] = ['normal', 'calentamiento', 'dropset', 'fallo'];
@@ -10,14 +10,24 @@ export function siguienteTipo(tipo: TipoSerie): TipoSerie {
   return ORDEN_TIPOS[(ORDEN_TIPOS.indexOf(tipo) + 1) % ORDEN_TIPOS.length];
 }
 
-// Peso y reps se guardan como texto, tal como se escriben ("22," mientras se teclea).
-export type Serie = { clave: string; peso: string; reps: string; hecha: boolean; tipo: TipoSerie };
+// Los valores se guardan como texto, tal como se escriben ("22," mientras se teclea).
+// Según el tipo de ejercicio solo se usan algunos: peso+reps, solo reps, tiempo, o distancia+tiempo.
+export type Serie = {
+  clave: string;
+  peso: string;
+  reps: string;
+  duracion: string; // segundos
+  distancia: string; // metros
+  hecha: boolean;
+  tipo: TipoSerie;
+};
 
 export type EjercicioEntreno = {
   clave: string;
   exercise_id: string;
   nombre: string;
   imagen_url: string | null;
+  tipo: TipoEjercicio;
   series: Serie[];
   descanso?: number; // segundos; 0 = sin temporizador
   notas?: string;
@@ -40,13 +50,24 @@ export function aNumero(texto: string) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-// Solo cuentan las series marcadas como hechas.
+// Para los campos que no aplican a un tipo de ejercicio: null en vez de 0.
+export function aNumeroONulo(texto: string) {
+  const n = aNumero(texto);
+  return n > 0 ? n : null;
+}
+
+// Solo cuentan las series marcadas como hechas, y solo las de peso y reps suman volumen.
 export function resumen(entreno: EntrenoActivo) {
-  const hechas = entreno.ejercicios.flatMap((e) => e.series).filter((s) => s.hecha);
-  return {
-    series: hechas.length,
-    volumen: hechas.reduce((total, s) => total + aNumero(s.peso) * aNumero(s.reps), 0),
-  };
+  let series = 0;
+  let volumen = 0;
+  for (const ejercicio of entreno.ejercicios) {
+    for (const serie of ejercicio.series) {
+      if (!serie.hecha) continue;
+      series++;
+      if (ejercicio.tipo === 'peso_reps') volumen += aNumero(serie.peso) * aNumero(serie.reps);
+    }
+  }
+  return { series, volumen };
 }
 
 const nuevaClave = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -56,6 +77,8 @@ const nuevaSerie = (anterior?: Serie): Serie => ({
   clave: nuevaClave(),
   peso: anterior?.peso ?? '',
   reps: anterior?.reps ?? '',
+  duracion: anterior?.duracion ?? '',
+  distancia: anterior?.distancia ?? '',
   hecha: false,
   tipo: 'normal',
 });
@@ -78,6 +101,7 @@ type Contexto = {
   moverEjercicio: (ejercicio: string, direccion: -1 | 1) => void;
   agruparSuperserie: (ejercicios: string[]) => void;
   quitarDeSuperserie: (ejercicio: string) => void;
+  sustituirEjercicio: (ejercicio: string, nuevo: EjercicioResumen) => void;
 };
 
 const EntrenoContext = createContext<Contexto | null>(null);
@@ -157,6 +181,7 @@ export function EntrenoProvider({ children }: { children: ReactNode }) {
             exercise_id: e.id,
             nombre: e.nombre,
             imagen_url: e.imagen_url,
+            tipo: e.tipo,
             series: [nuevaSerie()],
           })),
         ],
@@ -225,6 +250,15 @@ export function EntrenoProvider({ children }: { children: ReactNode }) {
         }
         return { ...entreno, ejercicios };
       }),
+    // Cambia de ejercicio conservando series, notas y descanso; se reinicia el tipo de cada serie.
+    sustituirEjercicio: (clave, nuevo) =>
+      cambiarEjercicio(clave, (e) => ({
+        ...e,
+        exercise_id: nuevo.id,
+        nombre: nuevo.nombre,
+        imagen_url: nuevo.imagen_url,
+        tipo: nuevo.tipo,
+      })),
   };
 
   return <EntrenoContext.Provider value={valor}>{children}</EntrenoContext.Provider>;

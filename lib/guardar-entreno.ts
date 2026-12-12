@@ -1,4 +1,5 @@
-import { aNumero, resumen, type EntrenoActivo } from './entreno';
+import { invalidarAnterior } from './anterior';
+import { aNumeroONulo, resumen, type EntrenoActivo } from './entreno';
 import { supabase } from './supabase';
 
 // Solo se guardan las series marcadas, y los ejercicios que tengan alguna.
@@ -47,14 +48,17 @@ export async function guardarEntreno(entreno: EntrenoActivo, nombre: string, not
       e.series.map((s, orden) => ({
         workout_exercise_id: ids.get(i),
         orden,
-        peso_kg: aNumero(s.peso),
-        reps: aNumero(s.reps),
+        peso_kg: e.tipo === 'peso_reps' ? aNumeroONulo(s.peso) : null,
+        reps: e.tipo === 'peso_reps' || e.tipo === 'reps' ? aNumeroONulo(s.reps) : null,
+        duracion_s: e.tipo === 'tiempo' || e.tipo === 'distancia_tiempo' ? aNumeroONulo(s.duracion) : null,
+        distancia_m: e.tipo === 'distancia_tiempo' ? aNumeroONulo(s.distancia) : null,
         tipo_serie: s.tipo,
         completada: true,
       }))
     );
     const resultado = await supabase.from('workout_sets').insert(series);
     if (resultado.error) throw resultado.error;
+    invalidarAnterior();
   } catch (e) {
     // Si algo falla a medias, se borra el entreno para no dejarlo incompleto.
     await supabase.from('workouts').delete().eq('id', creado.id);

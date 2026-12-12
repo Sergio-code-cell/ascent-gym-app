@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,13 +9,20 @@ import type { EjercicioResumen } from '@/lib/ejercicios';
 import { useEntreno } from '@/lib/entreno';
 import { colors, spacing } from '@/lib/theme';
 
-// Marcar varios ejercicios y añadirlos al entreno en el orden en que se han tocado.
+// Sin "sustituir": marcar varios y añadirlos al entreno.
+// Con "sustituir" (la clave del ejercicio a cambiar): elegir uno solo y sustituirlo al momento.
 export default function SelectorEjercicios() {
-  const { anadirEjercicios } = useEntreno();
+  const { sustituir } = useLocalSearchParams<{ sustituir?: string }>();
+  const { anadirEjercicios, sustituirEjercicio } = useEntreno();
   const [elegidos, setElegidos] = useState<EjercicioResumen[]>([]);
   const margenes = useSafeAreaInsets();
 
   function alternar(ejercicio: EjercicioResumen) {
+    if (sustituir) {
+      sustituirEjercicio(sustituir, ejercicio);
+      router.back();
+      return;
+    }
     setElegidos((actuales) =>
       actuales.some((e) => e.id === ejercicio.id)
         ? actuales.filter((e) => e.id !== ejercicio.id)
@@ -25,9 +32,9 @@ export default function SelectorEjercicios() {
 
   return (
     <View style={s.pantalla}>
-      <Stack.Screen options={{ headerRight: () => <BotonCrear /> }} />
-      <ListaEjercicios onPulsar={alternar} seleccionados={elegidos.map((e) => e.id)} />
-      {elegidos.length > 0 && (
+      <Stack.Screen options={{ title: sustituir ? 'Sustituir ejercicio' : 'Añadir ejercicios', headerRight: () => <BotonCrear /> }} />
+      <ListaEjercicios onPulsar={alternar} seleccionados={sustituir ? undefined : elegidos.map((e) => e.id)} />
+      {!sustituir && elegidos.length > 0 && (
         <View style={[s.pie, { paddingBottom: margenes.bottom + spacing.sm }]}>
           <Boton
             titulo={elegidos.length === 1 ? 'Añadir 1 ejercicio' : `Añadir ${elegidos.length} ejercicios`}

@@ -286,3 +286,9 @@ grant select, insert, update, delete on
   public.personal_records,
   public.body_measurements
 to authenticated;
+
+
+-- =====================================================================
+-- CLASIFICAR EJERCICIOS DE CARDIO (ejecutar una vez, tras importar el catálogo)
+-- =====================================================================
+update public.exercises set tipo = 'tiempo' where parte_cuerpo = 'cardio' and owner_id is null;
