@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Filtro } from '@/components/filtro';
@@ -26,6 +26,7 @@ function Fila({ ejercicio }: { ejercicio: EjercicioResumen }) {
         <Texto apagado>
           {mayuscula(ejercicio.musculo_principal)}
           {ejercicio.equipamiento ? ` · ${ejercicio.equipamiento}` : ''}
+          {ejercicio.owner_id ? ' · tuyo' : ''}
         </Texto>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -56,6 +57,20 @@ export default function Ejercicios() {
 
   return (
     <View style={s.pantalla}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable
+              onPress={() => router.push('/ejercicios/formulario')}
+              hitSlop={12}
+              accessibilityLabel="Crear ejercicio"
+              style={s.crear}
+            >
+              <Ionicons name="add" size={26} color={colors.text} />
+            </Pressable>
+          ),
+        }}
+      />
       <View style={s.controles}>
         <View style={s.buscador}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
@@ -122,6 +137,7 @@ const s = StyleSheet.create({
   },
   entrada: { flex: 1, color: colors.text, fontSize: 16, height: '100%' },
   filtros: { flexDirection: 'row', gap: spacing.sm },
+  crear: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   lista: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   fila: {
     flexDirection: 'row',

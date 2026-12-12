@@ -1,9 +1,11 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Tarjeta, Texto, Titulo } from '@/components/ui';
-import { mayuscula, obtenerEjercicio, type Ejercicio } from '@/lib/ejercicios';
+import { Boton, Tarjeta, Texto, Titulo } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { confirmar, avisar } from '@/lib/avisos';
+import { borrarEjercicio, mayuscula, obtenerEjercicio, type Ejercicio } from '@/lib/ejercicios';
 import { colors, radius, spacing } from '@/lib/theme';
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
@@ -19,12 +21,28 @@ export default function FichaEjercicio() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [ejercicio, setEjercicio] = useState<Ejercicio | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [borrando, setBorrando] = useState(false);
+  const { session } = useAuth();
 
-  useEffect(() => {
-    obtenerEjercicio(id)
-      .then(setEjercicio)
-      .catch((e) => setError(e?.message ?? String(e)));
-  }, [id]);
+  // Se vuelve a cargar al regresar de la pantalla de edición.
+  useFocusEffect(
+    useCallback(() => {
+      obtenerEjercicio(id)
+        .then(setEjercicio)
+        .catch((e) => setError(e?.message ?? String(e)));
+    }, [id])
+  );
+
+  async function borrar() {
+    setBorrando(true);
+    try {
+      await borrarEjercicio(id);
+      router.back();
+    } catch (e: any) {
+      avisar('No se pudo borrar', e?.message ?? String(e));
+      setBorrando(false);
+    }
+  }
 
   if (error) {
     return (
@@ -47,16 +65,18 @@ export default function FichaEjercicio() {
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.contenido}>
       {/* Los GIFs tienen fondo blanco, así que el marco también. */}
-      <View style={s.marco}>
-        <Image
-          source={ejercicio.gif_url}
-          placeholder={ejercicio.imagen_url}
-          placeholderContentFit="contain"
-          style={s.gif}
-          contentFit="contain"
-          cachePolicy="memory-disk"
-        />
-      </View>
+      {ejercicio.gif_url && (
+        <View style={s.marco}>
+          <Image
+            source={ejercicio.gif_url}
+            placeholder={ejercicio.imagen_url}
+            placeholderContentFit="contain"
+            style={s.gif}
+            contentFit="contain"
+            cachePolicy="memory-disk"
+          />
+        </View>
+      )}
 
       <Titulo>{mayuscula(ejercicio.nombre)}</Titulo>
 
@@ -78,6 +98,23 @@ export default function FichaEjercicio() {
             </View>
           ))}
         </Tarjeta>
+      )}
+
+      {/* Solo se pueden cambiar los ejercicios que has creado tú. */}
+      {ejercicio.owner_id === session?.user.id && (
+        <>
+          <Boton
+            titulo="Editar"
+            variante="secundario"
+            onPress={() => router.push({ pathname: '/ejercicios/formulario', params: { id } })}
+          />
+          <Boton
+            titulo="Borrar ejercicio"
+            variante="peligro"
+            cargando={borrando}
+            onPress={() => confirmar('Borrar ejercicio', 'No se puede deshacer.', 'Borrar', borrar)}
+          />
+        </>
       )}
     </ScrollView>
   );

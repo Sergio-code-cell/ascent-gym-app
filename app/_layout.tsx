@@ -33,6 +33,7 @@ function Navegacion() {
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="ejercicios/index" options={{ ...cabecera, title: 'Ejercicios' }} />
+        <Stack.Screen name="ejercicios/formulario" options={{ ...cabecera, title: 'Nuevo ejercicio' }} />
         <Stack.Screen name="ejercicios/[id]" options={{ ...cabecera, title: 'Ejercicio' }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>

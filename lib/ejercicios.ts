@@ -57,13 +57,20 @@ async function descargarCatalogo(): Promise<EjercicioIndexado[]> {
   return lista;
 }
 
+// Pantallas que tienen que volver a cargar cuando cambia el catálogo.
+const oyentes = new Set<() => void>();
+
+function invalidarCatalogo() {
+  cache = null;
+  oyentes.forEach((avisar) => avisar());
+}
+
 export function useCatalogo() {
   const [lista, setLista] = useState<EjercicioIndexado[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
-    setCargando(true);
     setError(null);
     try {
       setLista(await descargarCatalogo());
@@ -76,9 +83,18 @@ export function useCatalogo() {
 
   useEffect(() => {
     cargar();
+    oyentes.add(cargar);
+    return () => {
+      oyentes.delete(cargar);
+    };
   }, [cargar]);
 
-  return { lista, cargando, error, reintentar: cargar };
+  const reintentar = () => {
+    setCargando(true);
+    cargar();
+  };
+
+  return { lista, cargando, error, reintentar };
 }
 
 export async function obtenerEjercicio(id: string): Promise<Ejercicio> {
@@ -91,4 +107,37 @@ export async function obtenerEjercicio(id: string): Promise<Ejercicio> {
     .single();
   if (error) throw error;
   return data as Ejercicio;
+}
+
+export type DatosEjercicio = {
+  nombre: string;
+  musculo_principal: string;
+  musculos_secundarios: string[];
+  equipamiento: string | null;
+  instrucciones: string | null;
+};
+
+// Crea un ejercicio propio, o lo actualiza si se pasa su id.
+export async function guardarEjercicio(datos: DatosEjercicio, id?: string) {
+  const usuario = (await supabase.auth.getSession()).data.session?.user.id;
+  if (!usuario) throw new Error('No has iniciado sesión.');
+
+  const consulta = id
+    ? supabase.from('exercises').update(datos).eq('id', id)
+    : supabase.from('exercises').insert({ ...datos, owner_id: usuario });
+  const { error } = await consulta.select('id').single();
+  if (error) throw error;
+  invalidarCatalogo();
+}
+
+export async function borrarEjercicio(id: string) {
+  const { error } = await supabase.from('exercises').delete().eq('id', id).select('id').single();
+  if (error) {
+    // 23503: el ejercicio está usado en una rutina o en un entreno.
+    if (error.code === '23503') {
+      throw new Error('No se puede borrar porque está en una rutina o en un entreno guardado.');
+    }
+    throw error;
+  }
+  invalidarCatalogo();
 }

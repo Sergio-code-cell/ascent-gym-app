@@ -11,11 +11,13 @@ export function Filtro({
   opciones,
   valor,
   onCambio,
+  textoNinguno = 'Todos',
 }: {
   titulo: string;
   opciones: string[];
   valor: string | null;
   onCambio: (valor: string | null) => void;
+  textoNinguno?: string | null; // null quita la opción vacía
 }) {
   const [abierto, setAbierto] = useState(false);
   const margenes = useSafeAreaInsets();
@@ -39,11 +41,11 @@ export function Filtro({
         <View style={[s.hoja, { paddingBottom: margenes.bottom + spacing.sm }]}>
           <Text style={s.titulo}>{titulo}</Text>
           <FlatList
-            data={[null, ...opciones]}
+            data={textoNinguno === null ? opciones : [null, ...opciones]}
             keyExtractor={(o) => o ?? '__todos'}
             renderItem={({ item }) => (
               <Pressable onPress={() => elegir(item)} style={s.opcion}>
-                <Text style={s.opcionTexto}>{item ? mayuscula(item) : 'Todos'}</Text>
+                <Text style={s.opcionTexto}>{item ? mayuscula(item) : textoNinguno}</Text>
                 {item === valor && <Ionicons name="checkmark" size={20} color={colors.accent} />}
               </Pressable>
             )}
@@ -56,7 +58,7 @@ export function Filtro({
 
 const s = StyleSheet.create({
   boton: {
-    flex: 1,
+    flexGrow: 1,
     height: 40,
     flexDirection: 'row',
     alignItems: 'center',
