@@ -2,7 +2,7 @@ import json, sys, time, threading, urllib.request, urllib.error
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
-RAIZ = Path("/home/sergio/ascent")
+RAIZ = Path(__file__).resolve().parent.parent
 DATASET = Path("/home/sergio/exercises-dataset")
 DATA = RAIZ / "data"
 LOG = DATA / "subidos.txt"

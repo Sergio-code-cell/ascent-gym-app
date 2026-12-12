@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-DATA = Path("/home/sergio/ascent/data")
+DATA = Path(__file__).resolve().parent.parent / "data"
 ejercicios = json.load(open(DATA / "ejercicios.json"))
 
 nombres = {}

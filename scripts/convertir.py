@@ -3,7 +3,7 @@ from pathlib import Path
 from diccionario import EQUIPAMIENTO, PARTE_CUERPO, MUSCULO
 
 ORIGEN = Path("/home/sergio/exercises-dataset/data/exercises.json")
-SALIDA = Path("/home/sergio/ascent/data")
+SALIDA = Path(__file__).resolve().parent.parent / "data"
 SALIDA.mkdir(exist_ok=True)
 
 faltan = set()
