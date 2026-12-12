@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from './supabase';
+
+export type EjercicioResumen = {
+  id: string;
+  owner_id: string | null;
+  nombre: string;
+  nombre_en: string | null;
+  musculo_principal: string;
+  equipamiento: string | null;
+  imagen_url: string | null;
+};
+
+export type Ejercicio = EjercicioResumen & {
+  musculos_secundarios: string[];
+  parte_cuerpo: string | null;
+  pasos: string[] | null;
+  instrucciones: string | null;
+  gif_url: string | null;
+};
+
+// Para buscar sin que importen las mayúsculas ni las tildes.
+export function normalizar(texto: string) {
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+export function mayuscula(texto: string) {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+type EjercicioIndexado = EjercicioResumen & { busqueda: string };
+
+// El catálogo se descarga una vez y se guarda en memoria mientras la app está abierta.
+let cache: { usuario: string; lista: EjercicioIndexado[] } | null = null;
+
+async function descargarCatalogo(): Promise<EjercicioIndexado[]> {
+  const usuario = (await supabase.auth.getSession()).data.session?.user.id ?? '';
+  if (cache?.usuario === usuario) return cache.lista;
+
+  // Supabase devuelve como máximo 1000 filas por consulta, así que se pide por páginas.
+  const PAGINA = 1000;
+  const filas: EjercicioResumen[] = [];
+  for (let desde = 0; ; desde += PAGINA) {
+    const { data, error } = await supabase
+      .from('exercises')
+      .select('id, owner_id, nombre, nombre_en, musculo_principal, equipamiento, imagen_url')
+      .order('nombre')
+      .order('id')
+      .range(desde, desde + PAGINA - 1);
+    if (error) throw error;
+    filas.push(...data);
+    if (data.length < PAGINA) break;
+  }
+
+  const lista = filas.map((e) => ({ ...e, busqueda: normalizar(`${e.nombre} ${e.nombre_en ?? ''}`) }));
+  cache = { usuario, lista };
+  return lista;
+}
+
+export function useCatalogo() {
+  const [lista, setLista] = useState<EjercicioIndexado[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    setError(null);
+    try {
+      setLista(await descargarCatalogo());
+    } catch (e: any) {
+      setError(e?.message ?? String(e));
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  return { lista, cargando, error, reintentar: cargar };
+}
+
+export async function obtenerEjercicio(id: string): Promise<Ejercicio> {
+  const { data, error } = await supabase
+    .from('exercises')
+    .select(
+      'id, owner_id, nombre, nombre_en, musculo_principal, musculos_secundarios, parte_cuerpo, equipamiento, pasos, instrucciones, imagen_url, gif_url'
+    )
+    .eq('id', id)
+    .single();
+  if (error) throw error;
+  return data as Ejercicio;
+}

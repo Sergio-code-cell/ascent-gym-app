@@ -1,0 +1,52 @@
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { colors } from '@/lib/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
+
+// Cabecera de las pantallas que se abren encima de las pestañas.
+const cabecera = {
+  headerShown: true,
+  headerStyle: { backgroundColor: colors.bg },
+  headerTintColor: colors.text,
+  headerShadowVisible: false,
+  headerBackButtonDisplayMode: 'minimal',
+} as const;
+
+function Navegacion() {
+  const { session, cargando } = useAuth();
+
+  useEffect(() => {
+    if (!cargando) SplashScreen.hideAsync().catch(() => {});
+  }, [cargando]);
+
+  if (cargando) return null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      {/* Con sesión: la app. Sin sesión: inicio de sesión. */}
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="ejercicios/index" options={{ ...cabecera, title: 'Ejercicios' }} />
+        <Stack.Screen name="ejercicios/[id]" options={{ ...cabecera, title: 'Ejercicio' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <StatusBar style="light" />
+      <Navegacion />
+    </AuthProvider>
+  );
+}
