@@ -34,6 +34,7 @@ function Navegacion() {
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="entreno-activo" options={{ ...cabecera, title: 'Entreno' }} />
+        <Stack.Screen name="terminar" options={{ ...cabecera, title: 'Terminar entreno' }} />
         <Stack.Screen name="ejercicios/selector" options={{ ...cabecera, title: 'Añadir ejercicios' }} />
         <Stack.Screen name="ejercicios/index" options={{ ...cabecera, title: 'Ejercicios' }} />
         <Stack.Screen name="ejercicios/formulario" options={{ ...cabecera, title: 'Nuevo ejercicio' }} />

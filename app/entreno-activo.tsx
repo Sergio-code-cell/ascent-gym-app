@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
 import { Boton, Texto } from '@/components/ui';
-import { confirmar } from '@/lib/avisos';
+import { avisar, confirmar } from '@/lib/avisos';
 import { resumen, useEntreno } from '@/lib/entreno';
 import { colors, spacing } from '@/lib/theme';
 
@@ -46,6 +46,14 @@ export default function EntrenoEnCurso() {
 
   const { series, volumen } = resumen(entreno);
 
+  function terminar() {
+    if (series === 0) {
+      avisar('Nada que guardar', 'Marca al menos una serie, o descarta el entreno.');
+      return;
+    }
+    router.push('/terminar');
+  }
+
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.pantalla}>
       <View style={s.marcador}>
@@ -65,7 +73,8 @@ export default function EntrenoEnCurso() {
         {entreno.ejercicios.map((e) => (
           <BloqueEjercicio key={e.clave} ejercicio={e} />
         ))}
-        <Boton titulo="Añadir ejercicios" onPress={() => router.push('/ejercicios/selector')} />
+        <Boton titulo="Añadir ejercicios" variante="secundario" onPress={() => router.push('/ejercicios/selector')} />
+        <Boton titulo="Terminar entreno" onPress={terminar} />
         <Boton
           titulo="Descartar entreno"
           variante="peligro"

@@ -1,0 +1,65 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { Boton, Campo, Tarjeta, Texto } from '@/components/ui';
+import { avisar } from '@/lib/avisos';
+import { resumen, useEntreno } from '@/lib/entreno';
+import { ejerciciosHechos, guardarEntreno } from '@/lib/guardar-entreno';
+import { colors, spacing } from '@/lib/theme';
+
+function nombrePorDefecto(inicio: number) {
+  const hora = new Date(inicio).getHours();
+  if (hora >= 6 && hora < 14) return 'Entreno de mañana';
+  if (hora >= 14 && hora < 21) return 'Entreno de tarde';
+  return 'Entreno de noche';
+}
+
+export default function Terminar() {
+  const { entreno, descartar } = useEntreno();
+  const [nombre, setNombre] = useState(() => (entreno ? nombrePorDefecto(entreno.inicio) : ''));
+  const [notas, setNotas] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  if (!entreno) return null;
+
+  const { series, volumen } = resumen(entreno);
+  const sinMarcar = entreno.ejercicios.reduce((n, e) => n + e.series.length, 0) - series;
+  const ejercicios = ejerciciosHechos(entreno).length;
+
+  async function guardar() {
+    if (!entreno) return;
+    setGuardando(true);
+    try {
+      await guardarEntreno(entreno, nombre.trim() || nombrePorDefecto(entreno.inicio), notas.trim());
+      router.dismissAll();
+      descartar(); // ya está en la nube: se quita del móvil
+      avisar('Entreno guardado', 'Se ha guardado en tu cuenta.');
+    } catch (e: any) {
+      avisar('No se pudo guardar', `${e?.message ?? e}\n\nTu entreno sigue en el móvil.`);
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.pantalla}>
+      <ScrollView contentContainerStyle={s.contenido} keyboardShouldPersistTaps="handled">
+        <Tarjeta>
+          <Texto>
+            Ejercicios: {ejercicios} · Series: {series}
+          </Texto>
+          <Texto>Volumen: {volumen.toLocaleString('es-ES')} kg</Texto>
+          {sinMarcar > 0 && <Texto apagado>Series sin marcar que no se guardarán: {sinMarcar}</Texto>}
+        </Tarjeta>
+        <Campo etiqueta="Nombre" value={nombre} onChangeText={setNombre} maxLength={60} />
+        <Campo etiqueta="Notas (opcional)" value={notas} onChangeText={setNotas} multiline style={s.notas} />
+        <Boton titulo="Guardar entreno" onPress={guardar} cargando={guardando} />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const s = StyleSheet.create({
+  pantalla: { flex: 1, backgroundColor: colors.bg },
+  contenido: { padding: spacing.lg, gap: spacing.lg, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  notas: { height: 100, paddingTop: spacing.md, textAlignVertical: 'top' },
+});
