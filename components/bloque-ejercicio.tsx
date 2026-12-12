@@ -4,11 +4,21 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { avisar, confirmar } from '@/lib/avisos';
 import { mayuscula } from '@/lib/ejercicios';
-import { aNumero, useEntreno, type EjercicioEntreno, type Serie } from '@/lib/entreno';
+import { aNumero, DESCANSO_POR_DEFECTO, minutos, useEntreno, type EjercicioEntreno, type Serie } from '@/lib/entreno';
 import { colors, radius, spacing } from '@/lib/theme';
 
-function FilaSerie({ ejercicio, serie, numero }: { ejercicio: string; serie: Serie; numero: number }) {
-  const { cambiarSerie, quitarSerie } = useEntreno();
+function FilaSerie({
+  ejercicio,
+  serie,
+  numero,
+  descanso,
+}: {
+  ejercicio: string;
+  serie: Serie;
+  numero: number;
+  descanso: number;
+}) {
+  const { cambiarSerie, quitarSerie, empezarDescanso } = useEntreno();
 
   function marcar() {
     if (!serie.hecha && !aNumero(serie.reps)) {
@@ -16,6 +26,7 @@ function FilaSerie({ ejercicio, serie, numero }: { ejercicio: string; serie: Ser
       return;
     }
     cambiarSerie(ejercicio, serie.clave, { hecha: !serie.hecha });
+    if (!serie.hecha) empezarDescanso(descanso);
   }
 
   return (
@@ -61,7 +72,8 @@ function FilaSerie({ ejercicio, serie, numero }: { ejercicio: string; serie: Ser
 }
 
 export function BloqueEjercicio({ ejercicio }: { ejercicio: EjercicioEntreno }) {
-  const { anadirSerie, quitarEjercicio } = useEntreno();
+  const { anadirSerie, quitarEjercicio, cambiarDescanso } = useEntreno();
+  const descanso = ejercicio.descanso ?? DESCANSO_POR_DEFECTO;
 
   return (
     <View style={s.bloque}>
@@ -86,6 +98,26 @@ export function BloqueEjercicio({ ejercicio }: { ejercicio: EjercicioEntreno }) 
         </Pressable>
       </View>
 
+      <View style={s.descanso}>
+        <Ionicons name="timer-outline" size={18} color={colors.textMuted} />
+        <Text style={s.descansoTexto}>Descanso</Text>
+        <Pressable
+          onPress={() => cambiarDescanso(ejercicio.clave, Math.max(0, descanso - 15))}
+          accessibilityLabel="Menos descanso"
+          style={s.paso}
+        >
+          <Ionicons name="remove" size={18} color={colors.text} />
+        </Pressable>
+        <Text style={s.tiempo}>{descanso ? minutos(descanso) : 'No'}</Text>
+        <Pressable
+          onPress={() => cambiarDescanso(ejercicio.clave, Math.min(600, descanso + 15))}
+          accessibilityLabel="Más descanso"
+          style={s.paso}
+        >
+          <Ionicons name="add" size={18} color={colors.text} />
+        </Pressable>
+      </View>
+
       <View style={s.fila}>
         <Text style={[s.columna, s.numero]}>Serie</Text>
         <Text style={[s.columna, s.encabezado]}>Kg</Text>
@@ -94,7 +126,7 @@ export function BloqueEjercicio({ ejercicio }: { ejercicio: EjercicioEntreno }) 
       </View>
 
       {ejercicio.series.map((serie, i) => (
-        <FilaSerie key={serie.clave} ejercicio={ejercicio.clave} serie={serie} numero={i + 1} />
+        <FilaSerie key={serie.clave} ejercicio={ejercicio.clave} serie={serie} numero={i + 1} descanso={descanso} />
       ))}
 
       <Pressable onPress={() => anadirSerie(ejercicio.clave)} style={s.anadir}>
@@ -135,6 +167,17 @@ const s = StyleSheet.create({
     fontWeight: '700',
   },
   check: { width: 44, height: 40, alignItems: 'center', justifyContent: 'center' },
+  descanso: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
+  descansoTexto: { flex: 1, color: colors.textMuted, fontSize: 14 },
+  paso: {
+    width: 36,
+    height: 32,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tiempo: { minWidth: 40, textAlign: 'center', color: colors.text, fontWeight: '700', fontVariant: ['tabular-nums'] },
   anadir: { alignItems: 'center', paddingVertical: spacing.md },
   anadirTexto: { color: colors.accent, fontSize: 15, fontWeight: '700' },
 });

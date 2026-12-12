@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BarraDescanso } from '@/components/barra-descanso';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
 import { Boton, Texto } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
@@ -86,6 +87,8 @@ export default function EntrenoEnCurso() {
           }
         />
       </ScrollView>
+
+      {entreno.descanso && <BarraDescanso descanso={entreno.descanso} />}
     </KeyboardAvoidingView>
   );
 }

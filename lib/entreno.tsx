@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Vibration } from 'react-native';
 import { useAuth } from './auth';
 import type { EjercicioResumen } from './ejercicios';
 
@@ -12,9 +13,19 @@ export type EjercicioEntreno = {
   nombre: string;
   imagen_url: string | null;
   series: Serie[];
+  descanso?: number; // segundos; 0 = sin temporizador
 };
 
-export type EntrenoActivo = { inicio: number; ejercicios: EjercicioEntreno[] };
+// El descanso se guarda como hora de fin para que siga contando aunque se cierre la app.
+export type Descanso = { fin: number; total: number };
+
+export type EntrenoActivo = { inicio: number; ejercicios: EjercicioEntreno[]; descanso?: Descanso | null };
+
+export const DESCANSO_POR_DEFECTO = 90;
+
+export function minutos(segundos: number) {
+  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
+}
 
 export function aNumero(texto: string) {
   const n = Number(texto.replace(',', '.'));
@@ -50,6 +61,10 @@ type Contexto = {
   anadirSerie: (ejercicio: string) => void;
   quitarSerie: (ejercicio: string, serie: string) => void;
   cambiarSerie: (ejercicio: string, serie: string, cambios: Partial<Serie>) => void;
+  cambiarDescanso: (ejercicio: string, segundos: number) => void;
+  empezarDescanso: (segundos: number) => void;
+  ajustarDescanso: (segundos: number) => void;
+  saltarDescanso: () => void;
 };
 
 const EntrenoContext = createContext<Contexto | null>(null);
@@ -87,6 +102,18 @@ export function EntrenoProvider({ children }: { children: ReactNode }) {
       : AsyncStorage.removeItem(clave);
     tarea.catch(() => {});
   }, [cargado, usuario, estado]);
+
+  // Vibra al acabar el descanso, mientras la app esté abierta.
+  const finDescanso = cargado ? estado.entreno?.descanso?.fin : undefined;
+  useEffect(() => {
+    if (!finDescanso) return;
+    const aviso = setTimeout(() => {
+      // Si la app estaba cerrada y el descanso acabó hace rato, no se avisa.
+      if (Date.now() - finDescanso < 3000) Vibration.vibrate();
+      cambiar((entreno) => ({ ...entreno, descanso: null }));
+    }, Math.max(0, finDescanso - Date.now()));
+    return () => clearTimeout(aviso);
+  }, [finDescanso]);
 
   function cambiar(accion: (entreno: EntrenoActivo) => EntrenoActivo) {
     setEstado((actual) => (actual.entreno ? { ...actual, entreno: accion(actual.entreno) } : actual));
@@ -132,6 +159,25 @@ export function EntrenoProvider({ children }: { children: ReactNode }) {
         ...e,
         series: e.series.map((s) => (s.clave === serie ? { ...s, ...cambios } : s)),
       })),
+    cambiarDescanso: (clave, segundos) => cambiarEjercicio(clave, (e) => ({ ...e, descanso: segundos })),
+    empezarDescanso: (segundos) =>
+      cambiar((entreno) => ({
+        ...entreno,
+        descanso: segundos > 0 ? { fin: Date.now() + segundos * 1000, total: segundos } : null,
+      })),
+    ajustarDescanso: (segundos) =>
+      cambiar((entreno) =>
+        entreno.descanso
+          ? {
+              ...entreno,
+              descanso: {
+                fin: entreno.descanso.fin + segundos * 1000,
+                total: Math.max(1, entreno.descanso.total + segundos),
+              },
+            }
+          : entreno
+      ),
+    saltarDescanso: () => cambiar((entreno) => ({ ...entreno, descanso: null })),
   };
 
   return <EntrenoContext.Provider value={valor}>{children}</EntrenoContext.Provider>;
