@@ -178,10 +178,10 @@ export function puntosMetrica(registros: Registro[], clave: ClaveCampo): PuntoPr
 }
 
 export const RANGOS_CUERPO: { valor: OpcionRango; texto: string }[] = [
-  { valor: '30d', texto: 'Últimos 30 días' },
-  { valor: '3m', texto: 'Últimos 3 meses' },
-  { valor: '6m', texto: 'Últimos 6 meses' },
-  { valor: '1a', texto: 'Último año' },
+  { valor: '30d', texto: '30 días' },
+  { valor: '3m', texto: '3 meses' },
+  { valor: '6m', texto: '6 meses' },
+  { valor: '1a', texto: '1 año' },
   { valor: 'todo', texto: 'Todo' },
 ];
 

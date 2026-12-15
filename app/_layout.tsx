@@ -48,6 +48,8 @@ function Navegacion() {
         <Stack.Screen name="ejercicios/[id]" options={{ ...cabecera, title: 'Ejercicio' }} />
         <Stack.Screen name="estadisticas/series-por-musculo" options={{ ...cabecera, title: 'Series por músculo' }} />
         <Stack.Screen name="estadisticas/distribucion" options={{ ...cabecera, title: 'Distribución muscular' }} />
+        <Stack.Screen name="cuerpo/index" options={{ ...cabecera, title: 'Cuerpo' }} />
+        <Stack.Screen name="cuerpo/registro" options={{ ...cabecera, title: 'Registro' }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" />

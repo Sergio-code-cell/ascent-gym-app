@@ -18,10 +18,12 @@ export function GraficaLinea({
   puntos,
   unidad,
   alto = 190,
+  nombrePunto = ['sesión', 'sesiones'],
 }: {
   puntos: PuntoProgreso[];
   unidad: string;
   alto?: number;
+  nombrePunto?: [singular: string, plural: string]; // cómo se llama cada punto: "sesión", "registro"...
 }) {
   const [ancho, setAncho] = useState(0);
   const [elegido, setElegido] = useState<number | null>(null);
@@ -50,7 +52,7 @@ export function GraficaLinea({
       <Text style={s.leyenda} numberOfLines={1}>
         {seleccion
           ? `${fechaCorta(seleccion.x, true)} · ${+seleccion.y.toFixed(2)} ${unidad}`
-          : `${puntos.length === 1 ? '1 sesión' : `${puntos.length} sesiones`} · toca la gráfica`}
+          : `${puntos.length === 1 ? `1 ${nombrePunto[0]}` : `${puntos.length} ${nombrePunto[1]}`} · toca la gráfica`}
       </Text>
       <Pressable onPress={tocar} onLayout={(e) => setAncho(e.nativeEvent.layout.width)} style={{ height: alto }}>
         {ancho > 0 && (

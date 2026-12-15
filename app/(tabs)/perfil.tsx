@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
 import { PanelEstadisticas } from '@/components/panel-estadisticas';
+import { TarjetaCuerpo } from '@/components/tarjeta-cuerpo';
 import { Boton, Texto } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -40,6 +41,8 @@ export default function PerfilPantalla() {
           {perfil && <Texto apagado>@{perfil.username}</Texto>}
         </View>
       </View>
+
+      <TarjetaCuerpo />
 
       <PanelEstadisticas />
 
