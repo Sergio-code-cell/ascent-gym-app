@@ -77,6 +77,8 @@ export default function EntrenoEnCurso() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.pantalla}>
       <Stack.Screen
         options={{
+          // Si el entreno viene de una rutina, el título es su nombre.
+          title: entreno.rutina?.nombre ?? 'Entreno',
           headerRight: () =>
             seleccionando ? null : (
               <Pressable onPress={terminar} accessibilityLabel="Terminar entreno" style={s.terminar}>
