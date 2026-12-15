@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ProgresoEjercicio } from '@/components/progreso-ejercicio';
 import { Boton, Tarjeta, Texto, Titulo } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { confirmar, avisar } from '@/lib/avisos';
@@ -87,6 +88,8 @@ export default function FichaEjercicio() {
         )}
         {ejercicio.equipamiento && <Dato etiqueta="Equipamiento" valor={mayuscula(ejercicio.equipamiento)} />}
       </Tarjeta>
+
+      <ProgresoEjercicio exerciseId={ejercicio.id} tipo={ejercicio.tipo} />
 
       {pasos.length > 0 && (
         <Tarjeta>

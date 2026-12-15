@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
-import { Boton, Tarjeta, Texto } from '@/components/ui';
+import { PanelEstadisticas } from '@/components/panel-estadisticas';
+import { Boton, Texto } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, radius, spacing } from '@/lib/theme';
@@ -37,10 +38,7 @@ export default function PerfilPantalla() {
         </View>
       </View>
 
-      <Tarjeta>
-        <Texto>Estadísticas</Texto>
-        <Texto apagado>Entrenos, volumen y récords aparecerán aquí.</Texto>
-      </Tarjeta>
+      <PanelEstadisticas />
 
       <Boton titulo="Cerrar sesión" variante="peligro" onPress={() => supabase.auth.signOut()} />
     </ScrollView>
