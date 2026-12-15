@@ -12,6 +12,12 @@ import { supabase } from '@/lib/supabase';
 import { colors, spacing } from '@/lib/theme';
 
 const MAX_NOMBRE = 40;
+const OPCIONES_FOTO: ImagePicker.ImagePickerOptions = {
+  mediaTypes: ['images'],
+  allowsEditing: true,
+  aspect: [1, 1],
+  quality: 0.7,
+};
 
 // Cambiar el nombre que se ve y la foto de perfil. El @usuario no se cambia.
 export default function EditarPerfil() {
@@ -44,22 +50,39 @@ export default function EditarPerfil() {
 
   const nombreMostrado = nombre.trim() || username || '…';
 
-  async function elegirFoto() {
-    if (!usuario || ocupado) return;
+  // Sube la foto elegida o hecha. Si se cancela, no pasa nada.
+  async function usarFoto(resultado: ImagePicker.ImagePickerResult) {
+    if (!usuario || resultado.canceled || !resultado.assets?.[0]) return;
+    setOcupado('foto');
     try {
-      const r = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.7,
-      });
-      if (r.canceled || !r.assets?.[0]) return;
-      setOcupado('foto');
-      setFoto(await subirAvatar(usuario, r.assets[0]));
+      setFoto(await subirAvatar(usuario, resultado.assets[0]));
     } catch (e) {
       avisar('No se pudo cambiar la foto', mensajeError(e));
     } finally {
       setOcupado(null);
+    }
+  }
+
+  async function elegirDeGaleria() {
+    if (ocupado) return;
+    try {
+      await usarFoto(await ImagePicker.launchImageLibraryAsync(OPCIONES_FOTO));
+    } catch (e) {
+      avisar('No se pudo abrir la galería', mensajeError(e));
+    }
+  }
+
+  async function hacerFoto() {
+    if (ocupado) return;
+    try {
+      const permiso = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permiso.granted) {
+        avisar('Sin permiso para la cámara', 'Activa la cámara para esta app en los Ajustes del móvil y vuelve a probar.');
+        return;
+      }
+      await usarFoto(await ImagePicker.launchCameraAsync(OPCIONES_FOTO));
+    } catch (e) {
+      avisar('No se pudo abrir la cámara', mensajeError(e));
     }
   }
 
@@ -115,15 +138,10 @@ export default function EditarPerfil() {
         <View style={s.foto}>
           <Avatar nombre={nombreMostrado} url={foto} tamano={112} />
           <View style={s.botonesFoto}>
-            <Boton
-              titulo={foto ? 'Cambiar foto' : 'Elegir foto'}
-              variante="secundario"
-              onPress={elegirFoto}
-              cargando={ocupado === 'foto'}
-              estilo={{ flex: 1 }}
-            />
-            {foto && <Boton titulo="Quitar" variante="peligro" onPress={borrarFoto} estilo={{ flex: 1 }} />}
+            <Boton titulo="Hacer foto" variante="secundario" onPress={hacerFoto} cargando={ocupado === 'foto'} estilo={{ flex: 1 }} />
+            <Boton titulo="Galería" variante="secundario" onPress={elegirDeGaleria} cargando={ocupado === 'foto'} estilo={{ flex: 1 }} />
           </View>
+          {foto && <Boton titulo="Quitar foto" variante="peligro" onPress={borrarFoto} estilo={{ alignSelf: 'stretch' }} />}
         </View>
 
         <Campo

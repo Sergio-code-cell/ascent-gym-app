@@ -34,6 +34,13 @@
       "expo-router",
       "expo-image",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ascent necesita tus fotos para que puedas elegir tu foto de perfil.",
+          "cameraPermission": "Ascent necesita la cámara para que puedas hacerte una foto de perfil."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
