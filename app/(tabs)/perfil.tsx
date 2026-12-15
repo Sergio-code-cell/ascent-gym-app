@@ -1,5 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
 import { PanelEstadisticas } from '@/components/panel-estadisticas';
 import { Boton, Texto } from '@/components/ui';
@@ -11,6 +13,7 @@ type Perfil = { username: string; display_name: string | null };
 
 export default function PerfilPantalla() {
   const { session } = useAuth();
+  const router = useRouter();
   const [perfil, setPerfil] = useState<Perfil | null>(null);
 
   useEffect(() => {
@@ -40,6 +43,26 @@ export default function PerfilPantalla() {
 
       <PanelEstadisticas />
 
+      <View style={s.masEstadisticas}>
+        <Text style={s.seccion}>Más estadísticas</Text>
+        <Pressable onPress={() => router.push('/estadisticas/series-por-musculo')} style={s.enlace} accessibilityRole="button">
+          <Ionicons name="trending-up-outline" size={22} color={colors.accent} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.enlaceTitulo}>Series por músculo</Text>
+            <Text style={s.enlaceTexto}>Cuántas series haces de cada músculo a lo largo del tiempo</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+        </Pressable>
+        <Pressable onPress={() => router.push('/estadisticas/distribucion')} style={s.enlace} accessibilityRole="button">
+          <Ionicons name="pie-chart-outline" size={22} color={colors.accent} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.enlaceTitulo}>Distribución muscular</Text>
+            <Text style={s.enlaceTexto}>Cómo reparte tu trabajo entre espalda, pecho, piernas…</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+        </Pressable>
+      </View>
+
       <Boton titulo="Cerrar sesión" variante="peligro" onPress={() => supabase.auth.signOut()} />
     </ScrollView>
   );
@@ -58,6 +81,20 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  masEstadisticas: { gap: spacing.sm },
+  seccion: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  enlace: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+  },
+  enlaceTitulo: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  enlaceTexto: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   inicial: { color: colors.text, fontSize: 30, fontWeight: '800' },
   nombre: { color: colors.text, fontSize: 22, fontWeight: '800' },
 });

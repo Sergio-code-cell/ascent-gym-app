@@ -207,7 +207,7 @@ export function VistaEstadisticas({
                         {mayuscula(m.musculo)}
                       </Text>
                       <Text style={s.musculoValor}>
-                        {metricaMusculo === 'volumen' ? `${numeroTexto(valor)} kg` : `${valor} ${valor === 1 ? 'serie' : 'series'}`}
+                        {metricaMusculo === 'volumen' ? `${numeroTexto(valor)} kg` : `${numeroTexto(valor)} ${valor === 1 ? 'serie' : 'series'}`}
                       </Text>
                     </View>
                     <View style={s.pista}>
@@ -217,7 +217,7 @@ export function VistaEstadisticas({
                 );
               })
             )}
-            <Text style={s.nota}>Cuenta el músculo principal de cada ejercicio. Los calentamientos no cuentan.</Text>
+            <Text style={s.nota}>Cada serie cuenta entera para el músculo principal y la mitad para los secundarios. Los calentamientos no cuentan.</Text>
           </Tarjeta>
         </>
       )}

@@ -12,14 +12,17 @@ export function Filtro({
   valor,
   onCambio,
   textoNinguno = 'Todos',
+  neutro = false,
 }: {
   titulo: string;
   opciones: string[];
   valor: string | null;
   onCambio: (valor: string | null) => void;
   textoNinguno?: string | null; // null quita la opción vacía
+  neutro?: boolean; // true: el botón no se pone plateado cuando hay algo elegido (para desplegables que siempre tienen valor)
 }) {
   const [abierto, setAbierto] = useState(false);
+  const resaltado = valor !== null && !neutro;
   const margenes = useSafeAreaInsets();
 
   function elegir(nuevo: string | null) {
@@ -29,11 +32,11 @@ export function Filtro({
 
   return (
     <>
-      <Pressable onPress={() => setAbierto(true)} style={[s.boton, valor !== null && s.botonActivo]}>
-        <Text numberOfLines={1} style={[s.botonTexto, valor !== null && { color: colors.bg }]}>
+      <Pressable onPress={() => setAbierto(true)} style={[s.boton, resaltado && s.botonActivo]}>
+        <Text numberOfLines={1} style={[s.botonTexto, resaltado && { color: colors.bg }]}>
           {valor ? mayuscula(valor) : titulo}
         </Text>
-        <Ionicons name="chevron-down" size={16} color={valor ? colors.bg : colors.textMuted} />
+        <Ionicons name="chevron-down" size={16} color={resaltado ? colors.bg : colors.textMuted} />
       </Pressable>
 
       <Modal visible={abierto} transparent animationType="slide" onRequestClose={() => setAbierto(false)}>

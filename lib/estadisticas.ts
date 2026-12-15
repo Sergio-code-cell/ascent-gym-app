@@ -3,6 +3,7 @@
 // Regla: las series de calentamiento y las que no se completaron no cuentan para nada
 // (igual que en los récords). Solo los ejercicios de peso y reps suman volumen.
 import type { TipoEjercicio } from './ejercicios';
+import { GRUPOS, grupoDe, pesosDeEjercicio, type Grupo } from './musculos';
 import { unRmEstimado } from './records';
 
 export type SerieEst = {
@@ -14,7 +15,12 @@ export type SerieEst = {
   completada: boolean;
 };
 
-export type EjercicioEst = { musculo: string | null; tipo: TipoEjercicio; series: SerieEst[] };
+export type EjercicioEst = {
+  musculo: string | null;
+  secundarios?: string[]; // músculos secundarios; cada uno cuenta la mitad que el principal
+  tipo: TipoEjercicio;
+  series: SerieEst[];
+};
 
 export type EntrenoEst = {
   id: string;
@@ -207,24 +213,202 @@ export const FRENTE_A: Record<Periodo, { completo: string; parcial: string }> = 
 
 export type DatosMusculo = { musculo: string; series: number; volumen: number };
 
-// Series y volumen de cada músculo principal, de más a menos series.
+// Series y volumen de cada músculo, de más a menos series. Los músculos secundarios cuentan la mitad
+// (por eso las series pueden tener decimales). Los nombres del catálogo se unifican (pecho = pectorales).
 export function porMusculo(entrenos: EntrenoEst[]): DatosMusculo[] {
   const mapa = new Map<string, DatosMusculo>();
   for (const e of entrenos) {
     for (const ej of e.ejercicios) {
-      const musculo = ej.musculo ?? 'otros';
-      for (const s of ej.series) {
-        if (!cuentaSerie(s)) continue;
+      const validas = ej.series.filter(cuentaSerie);
+      if (validas.length === 0) continue;
+      const volumen = validas.reduce((n, s) => n + volumenSerie(ej.tipo, s), 0);
+      for (const [musculo, peso] of pesosDeEjercicio(ej.musculo, ej.secundarios)) {
         const dato = mapa.get(musculo) ?? { musculo, series: 0, volumen: 0 };
-        dato.series++;
-        dato.volumen += volumenSerie(ej.tipo, s);
+        dato.series += validas.length * peso;
+        dato.volumen += volumen * peso;
         mapa.set(musculo, dato);
       }
     }
   }
   return [...mapa.values()]
-    .map((d) => ({ ...d, volumen: redondear(d.volumen) }))
+    .map((d) => ({ ...d, series: redondear(d.series), volumen: redondear(d.volumen) }))
     .sort((a, b) => b.series - a.series || b.volumen - a.volumen || a.musculo.localeCompare(b.musculo));
+}
+
+// Series de cada grupo muscular (para el gráfico de radar). Cardio y otros sin grupo no cuentan.
+export function distribucionPorGrupo(entrenos: EntrenoEst[]): Record<Grupo, number> {
+  const resultado = Object.fromEntries(GRUPOS.map((g) => [g, 0])) as Record<Grupo, number>;
+  for (const d of porMusculo(entrenos)) {
+    const grupo = grupoDe(d.musculo);
+    if (grupo) resultado[grupo] += d.series;
+  }
+  for (const g of GRUPOS) resultado[g] = redondear(resultado[g]);
+  return resultado;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rangos "últimos N días / meses" y su periodo anterior
+// ---------------------------------------------------------------------------------------------
+
+export type OpcionRango = '7d' | '30d' | '3m' | '6m' | '1a' | 'todo';
+
+export const OPCIONES_RANGO: { valor: OpcionRango; texto: string }[] = [
+  { valor: '7d', texto: 'Últimos 7 días' },
+  { valor: '30d', texto: 'Últimos 30 días' },
+  { valor: '3m', texto: 'Últimos 3 meses' },
+  { valor: '6m', texto: 'Últimos 6 meses' },
+  { valor: '1a', texto: 'Último año' },
+  { valor: 'todo', texto: 'Todo' },
+];
+
+// Cuánto se retrocede: días o meses.
+const RETROCESO: Record<Exclude<OpcionRango, 'todo'>, { dias?: number; meses?: number }> = {
+  '7d': { dias: 7 },
+  '30d': { dias: 30 },
+  '3m': { meses: 3 },
+  '6m': { meses: 6 },
+  '1a': { meses: 12 },
+};
+
+// Se resta con el calendario. Si el mes de destino es más corto (31 de mayo - 3 meses), se queda en su último día.
+function retroceder(fecha: Date, r: { dias?: number; meses?: number }) {
+  const mes = fecha.getMonth() - (r.meses ?? 0);
+  const ultimoDia = new Date(fecha.getFullYear(), mes + 1, 0).getDate();
+  return new Date(fecha.getFullYear(), mes, Math.min(fecha.getDate(), ultimoDia) - (r.dias ?? 0));
+}
+
+// Hasta el final de hoy. "primero" es la fecha del primer entreno, para la opción "Todo".
+export function rangoReciente(opcion: OpcionRango, hoy: Date, primero?: Date): Rango {
+  const hasta = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
+  if (opcion === 'todo') return { desde: primero ? inicioDia(primero) : inicioDia(hoy), hasta };
+  const { dias, meses } = RETROCESO[opcion];
+  // 7 días = hoy y los 6 anteriores
+  return { desde: retroceder(hasta, { dias, meses }), hasta };
+}
+
+// El tramo de la misma duración justo antes. "Todo" no tiene anterior.
+export function rangoAnteriorIgual(opcion: OpcionRango, rango: Rango): Rango | null {
+  if (opcion === 'todo') return null;
+  return { desde: retroceder(rango.desde, RETROCESO[opcion]), hasta: rango.desde };
+}
+
+// "15 nov - 15 dic": el último día incluido.
+export function etiquetaTramo(rango: Rango) {
+  const corto = (f: Date) => sinPunto(f.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }));
+  const ultimo = new Date(rango.hasta.getFullYear(), rango.hasta.getMonth(), rango.hasta.getDate() - 1);
+  return `${corto(rango.desde)} - ${corto(ultimo)}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Series por músculo a lo largo del tiempo
+// ---------------------------------------------------------------------------------------------
+
+export type Granularidad = 'dia' | 'semana' | 'mes';
+
+export const GRANULARIDADES: { valor: Granularidad; texto: string }[] = [
+  { valor: 'dia', texto: 'Día' },
+  { valor: 'semana', texto: 'Semana' },
+  { valor: 'mes', texto: 'Mes' },
+];
+
+// Con qué detalle tiene sentido ver cada rango (7 días de golpe en meses no se vería nada, y al revés).
+export function granularidadesPara(opcion: OpcionRango): Granularidad[] {
+  if (opcion === '7d') return ['dia'];
+  if (opcion === '30d') return ['dia', 'semana'];
+  if (opcion === '3m') return ['dia', 'semana', 'mes'];
+  return ['semana', 'mes'];
+}
+
+export type PuntoTiempo = { desde: Date; hasta: Date; etiqueta: string };
+
+const etiquetaFecha = (f: Date) => sinPunto(f.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }));
+
+// Los puntos de la gráfica: un día, una semana (lunes a domingo) o un mes cada uno.
+export function puntosTiempo(gran: Granularidad, rango: Rango): PuntoTiempo[] {
+  const lista: PuntoTiempo[] = [];
+  const a = rango.desde.getFullYear();
+  const m = rango.desde.getMonth();
+  const d = rango.desde.getDate();
+
+  if (gran === 'mes') {
+    for (let i = 0; new Date(a, m + i, 1).getTime() < rango.hasta.getTime(); i++) {
+      const desde = new Date(a, m + i, 1);
+      lista.push({ desde, hasta: new Date(a, m + i + 1, 1), etiqueta: sinPunto(desde.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' })) });
+    }
+    return lista;
+  }
+
+  // Las semanas empiezan en lunes, así que la primera puede empezar antes del rango.
+  const inicio = gran === 'semana' ? d - ((rango.desde.getDay() + 6) % 7) : d;
+  const paso = gran === 'semana' ? 7 : 1;
+  for (let i = 0; new Date(a, m, inicio + i * paso).getTime() < rango.hasta.getTime(); i++) {
+    const desde = new Date(a, m, inicio + i * paso);
+    lista.push({ desde, hasta: new Date(a, m, inicio + (i + 1) * paso), etiqueta: etiquetaFecha(desde) });
+  }
+  return lista;
+}
+
+function indicePunto(gran: Granularidad, puntos: PuntoTiempo[], fecha: Date) {
+  const primero = puntos[0].desde;
+  if (gran === 'mes') return (fecha.getFullYear() - primero.getFullYear()) * 12 + fecha.getMonth() - primero.getMonth();
+  const dias = Math.round((inicioDia(fecha).getTime() - inicioDia(primero).getTime()) / DIA_MS);
+  return gran === 'semana' ? Math.floor(dias / 7) : dias;
+}
+
+export type SerieMusculo = { musculo: string; total: number; valores: number[] };
+
+// Series de cada músculo en cada punto del tiempo, ordenadas de más a menos series en total.
+export function seriesPorMusculoEnTiempo(entrenos: EntrenoEst[], gran: Granularidad, rango: Rango) {
+  const puntos = puntosTiempo(gran, rango);
+  const mapa = new Map<string, number[]>();
+  if (puntos.length > 0) {
+    for (const e of entrenos) {
+      // La primera y la última semana (o mes) pueden sobresalir del rango: solo cuenta lo que cae dentro.
+      const t = Date.parse(e.inicio);
+      if (t < rango.desde.getTime() || t >= rango.hasta.getTime()) continue;
+      const i = indicePunto(gran, puntos, new Date(e.inicio));
+      if (i < 0 || i >= puntos.length) continue;
+      for (const ej of e.ejercicios) {
+        const n = ej.series.filter(cuentaSerie).length;
+        if (n === 0) continue;
+        for (const [musculo, peso] of pesosDeEjercicio(ej.musculo, ej.secundarios)) {
+          const valores = mapa.get(musculo) ?? puntos.map(() => 0);
+          valores[i] += n * peso;
+          mapa.set(musculo, valores);
+        }
+      }
+    }
+  }
+  const musculos: SerieMusculo[] = [...mapa].map(([musculo, valores]) => ({
+    musculo,
+    valores: valores.map(redondear),
+    total: redondear(valores.reduce((a, b) => a + b, 0)),
+  }));
+  musculos.sort((a, b) => b.total - a.total || a.musculo.localeCompare(b.musculo));
+  return { puntos, musculos };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Diferencias entre dos periodos (para las tarjetas del gráfico de distribución)
+// ---------------------------------------------------------------------------------------------
+
+// 198k kg, 5.400 kg: cortado para que quepa en una tarjeta.
+export function volumenCorto(kg: number) {
+  return Math.abs(kg) >= 10000 ? `${Math.round(kg / 1000).toLocaleString('es-ES')}k kg` : `${numeroTexto(Math.round(kg))} kg`;
+}
+
+export type Diferencia = { valor: number; sube: boolean | null; texto: string }; // sube: null = sin cambio
+
+// Cuánto ha cambiado una cifra respecto al periodo anterior, en absoluto (no en porcentaje).
+// El texto va sin signo: la flecha de la tarjeta ya dice si sube o baja.
+export function diferencia(actual: Totales, anterior: Totales, metrica: Metrica): Diferencia {
+  const valor = valorMetrica(actual, metrica) - valorMetrica(anterior, metrica);
+  const absoluto = Math.abs(valor);
+  const texto =
+    metrica === 'volumen' ? volumenCorto(absoluto) : metrica === 'tiempo' ? duracionTexto(absoluto) : numeroTexto(absoluto);
+  // Un cambio que se redondea a nada (menos de un minuto, menos de 1 kg) cuenta como "sin cambio".
+  const nulo = metrica === 'tiempo' ? absoluto < 30 : metrica === 'volumen' ? absoluto < 0.5 : absoluto < 0.05;
+  return { valor, sube: nulo ? null : valor > 0, texto };
 }
 
 // ---------------------------------------------------------------------------------------------
