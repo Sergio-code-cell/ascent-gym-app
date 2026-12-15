@@ -1,12 +1,12 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BarraDescanso } from '@/components/barra-descanso';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
 import { Boton, Texto } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
 import { resumen, useEntreno } from '@/lib/entreno';
-import { colors, spacing } from '@/lib/theme';
+import { colors, radius, spacing } from '@/lib/theme';
 
 function duracion(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -75,6 +75,16 @@ export default function EntrenoEnCurso() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.pantalla}>
+      <Stack.Screen
+        options={{
+          headerRight: () =>
+            seleccionando ? null : (
+              <Pressable onPress={terminar} accessibilityLabel="Terminar entreno" style={s.terminar}>
+                <Text style={s.terminarTexto}>Terminar</Text>
+              </Pressable>
+            ),
+        }}
+      />
       <View style={s.marcador}>
         <Dato etiqueta="Duración">
           <Cronometro inicio={entreno.inicio} />
@@ -129,7 +139,6 @@ export default function EntrenoEnCurso() {
             {entreno.ejercicios.length >= 2 && (
               <Boton titulo="Crear superserie" variante="secundario" onPress={() => setSeleccionando(true)} />
             )}
-            <Boton titulo="Terminar entreno" onPress={terminar} />
             <Boton
               titulo="Descartar entreno"
               variante="peligro"
@@ -159,6 +168,13 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  terminar: {
+    backgroundColor: colors.silver,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+  },
+  terminarTexto: { color: colors.bg, fontSize: 15, fontWeight: '800' },
   etiqueta: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   valor: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
   contenido: { padding: spacing.md, paddingBottom: spacing.xxl * 2, gap: spacing.md },
