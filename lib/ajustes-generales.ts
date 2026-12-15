@@ -4,12 +4,13 @@ import { DESCANSO_POR_DEFECTO } from './util-entreno';
 export type AjustesGenerales = {
   descanso: number; // segundos de descanso que se ponen a un ejercicio nuevo
   vibrar: boolean; // vibrar al acabar el descanso
+  sonido: boolean; // pitido al acabar el descanso
 };
 
 // Opciones del descanso por defecto (en segundos).
 export const OPCIONES_DESCANSO = [60, 90, 120, 180];
 
-export const GENERALES_POR_DEFECTO: AjustesGenerales = { descanso: DESCANSO_POR_DEFECTO, vibrar: true };
+export const GENERALES_POR_DEFECTO: AjustesGenerales = { descanso: DESCANSO_POR_DEFECTO, vibrar: true, sonido: true };
 
 // Lo que haya guardado puede venir roto o de una versión anterior: se queda con lo válido.
 export function normalizarGenerales(crudo: unknown): AjustesGenerales {
@@ -18,6 +19,7 @@ export function normalizarGenerales(crudo: unknown): AjustesGenerales {
     descanso:
       typeof r.descanso === 'number' && OPCIONES_DESCANSO.includes(r.descanso) ? r.descanso : GENERALES_POR_DEFECTO.descanso,
     vibrar: typeof r.vibrar === 'boolean' ? r.vibrar : GENERALES_POR_DEFECTO.vibrar,
+    sonido: typeof r.sonido === 'boolean' ? r.sonido : GENERALES_POR_DEFECTO.sonido,
   };
 }
 

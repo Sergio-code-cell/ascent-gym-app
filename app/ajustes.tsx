@@ -26,8 +26,19 @@ export default function Ajustes() {
         </Text>
         <View style={s.fila}>
           <View style={{ flex: 1 }}>
+            <Text style={s.etiqueta}>Sonido al acabar el descanso</Text>
+            <Text style={s.nota}>Un pitido corto que se mezcla con tu música. Respeta el modo silencio del móvil.</Text>
+          </View>
+          <Switch
+            value={ajustes.sonido}
+            onValueChange={(sonido) => cambiarAjustesGenerales({ sonido })}
+            accessibilityLabel="Sonido al acabar el descanso"
+            trackColor={{ false: colors.surfaceAlt, true: colors.accent }}
+          />
+        </View>
+        <View style={s.fila}>
+          <View style={{ flex: 1 }}>
             <Text style={s.etiqueta}>Vibrar al acabar el descanso</Text>
-            <Text style={s.nota}>Solo vibra con la app abierta.</Text>
           </View>
           <Switch
             value={ajustes.vibrar}
@@ -36,6 +47,7 @@ export default function Ajustes() {
             trackColor={{ false: colors.surfaceAlt, true: colors.accent }}
           />
         </View>
+        <Text style={s.nota}>El sonido y la vibración solo funcionan con la app abierta.</Text>
       </Tarjeta>
 
       <AjustesProgresion />

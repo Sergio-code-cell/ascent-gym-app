@@ -4,6 +4,7 @@ import { Vibration } from 'react-native';
 import { ajustesGenerales } from './ajustes';
 import { useAuth } from './auth';
 import type { EjercicioResumen, TipoEjercicio } from './ejercicios';
+import { sonarFinDescanso } from './sonido';
 import { aNumero, nuevaClave, nuevaSerie } from './util-entreno';
 
 // Estas utilidades viven en util-entreno.ts; se reexportan para no cambiar los imports que ya existen.
@@ -225,7 +226,11 @@ export function EntrenoProvider({ children }: { children: ReactNode }) {
     if (!finDescanso) return;
     const aviso = setTimeout(() => {
       // Si la app estaba cerrada y el descanso acabó hace rato, no se avisa.
-      if (Date.now() - finDescanso < 3000 && ajustesGenerales().vibrar) Vibration.vibrate();
+      if (Date.now() - finDescanso < 3000) {
+        const { vibrar, sonido } = ajustesGenerales();
+        if (vibrar) Vibration.vibrate();
+        if (sonido) sonarFinDescanso();
+      }
       cambiar((entreno) => ({ ...entreno, descanso: null }));
     }, Math.max(0, finDescanso - Date.now()));
     return () => clearTimeout(aviso);
