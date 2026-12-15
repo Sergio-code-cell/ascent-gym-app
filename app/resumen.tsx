@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CifrasEntreno } from '@/components/cifras-entreno';
 import { Medalla } from '@/components/medalla';
+import { ProgresionResumen } from '@/components/progresion-resumen';
 import { Boton, Tarjeta, Texto, Titulo } from '@/components/ui';
 import { mayuscula } from '@/lib/ejercicios';
 import { fecha, obtenerEntreno, textoSerie, type EntrenoGuardado } from '@/lib/historial';
@@ -55,6 +56,10 @@ export default function Resumen() {
 
   const conRecords = entreno.workout_exercises.filter((e) => e.workout_sets.some((x) => x.es_pr || x.es_rec));
   const conRm = entreno.workout_exercises.map((e) => ({ e, rm: mejorRm(e) })).filter((x) => x.rm > 0);
+  // Solo los ejercicios de peso y repeticiones tienen avisos de progresión.
+  const paraAvisos = entreno.workout_exercises
+    .filter((e) => e.exercises?.tipo === 'peso_reps')
+    .map((e) => ({ exercise_id: e.exercise_id, nombre: e.exercises?.nombre ?? 'Ejercicio', equipamiento: e.exercises?.equipamiento ?? null }));
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.contenido}>
@@ -113,6 +118,8 @@ export default function Resumen() {
           <Texto apagado>Lo máximo que podrías levantar una sola vez, calculado con tus mejores series.</Texto>
         </Tarjeta>
       )}
+
+      <ProgresionResumen ejercicios={paraAvisos} />
 
       <Boton titulo="Listo" onPress={salir} />
       <Boton

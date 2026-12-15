@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SugerenciaSubida } from '@/components/sugerencia-subida';
 import { anteriorDe } from '@/lib/anterior';
 import { avisar, confirmar } from '@/lib/avisos';
 import { mayuscula } from '@/lib/ejercicios';
@@ -299,6 +300,8 @@ export function BloqueEjercicio({
               </Pressable>
             </View>
           )}
+
+          {!sinCheck && <SugerenciaSubida ejercicio={ejercicio} />}
 
           <View style={s.fila}>
             <Text style={[s.columna, s.numero]}>Serie</Text>

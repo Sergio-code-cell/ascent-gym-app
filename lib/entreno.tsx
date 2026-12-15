@@ -101,6 +101,9 @@ export function crearAcciones(cambiar: Cambiar) {
         ...e,
         series: e.series.map((s) => (s.clave === serie ? { ...s, ...cambios } : s)),
       })),
+    // Pone el mismo peso a varias series de un ejercicio de una vez.
+    ponerPeso: (clave: string, series: string[], peso: string) =>
+      cambiarEjercicio(clave, (e) => ({ ...e, series: e.series.map((s) => (series.includes(s.clave) ? { ...s, peso } : s)) })),
     cambiarDescanso: (clave: string, segundos: number) => cambiarEjercicio(clave, (e) => ({ ...e, descanso: segundos })),
     empezarDescanso: (segundos: number) =>
       cambiar((entreno) => ({

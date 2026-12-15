@@ -89,7 +89,7 @@ export default function FichaEjercicio() {
         {ejercicio.equipamiento && <Dato etiqueta="Equipamiento" valor={mayuscula(ejercicio.equipamiento)} />}
       </Tarjeta>
 
-      <ProgresoEjercicio exerciseId={ejercicio.id} tipo={ejercicio.tipo} />
+      <ProgresoEjercicio exerciseId={ejercicio.id} tipo={ejercicio.tipo} equipamiento={ejercicio.equipamiento} />
 
       {pasos.length > 0 && (
         <Tarjeta>

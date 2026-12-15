@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AjustesProgresion } from '@/components/ajustes-progresion';
 import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
 import { PanelEstadisticas } from '@/components/panel-estadisticas';
 import { TarjetaCuerpo } from '@/components/tarjeta-cuerpo';
@@ -65,6 +66,8 @@ export default function PerfilPantalla() {
           <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
         </Pressable>
       </View>
+
+      <AjustesProgresion />
 
       <Boton titulo="Cerrar sesión" variante="peligro" onPress={() => supabase.auth.signOut()} />
     </ScrollView>

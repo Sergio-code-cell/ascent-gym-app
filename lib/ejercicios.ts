@@ -67,11 +67,38 @@ async function descargarCatalogo(): Promise<EjercicioIndexado[]> {
   return lista;
 }
 
+// El equipamiento de un ejercicio decide cuánto se sube el peso en las sugerencias de progresión.
+// Se guarda en memoria mientras la app está abierta.
+const equipamientos = new Map<string, Promise<string | null>>();
+
+export function equipamientoDe(exerciseId: string): Promise<string | null> {
+  let promesa = equipamientos.get(exerciseId);
+  if (!promesa) {
+    promesa = Promise.resolve(
+      supabase
+        .from('exercises')
+        .select('equipamiento')
+        .eq('id', exerciseId)
+        .single()
+        .then(({ data, error }) => {
+          if (error) {
+            equipamientos.delete(exerciseId); // que se pueda reintentar
+            return null;
+          }
+          return (data?.equipamiento as string | null) ?? null;
+        })
+    );
+    equipamientos.set(exerciseId, promesa);
+  }
+  return promesa;
+}
+
 // Pantallas que tienen que volver a cargar cuando cambia el catálogo.
 const oyentes = new Set<() => void>();
 
 function invalidarCatalogo() {
   cache = null;
+  equipamientos.clear();
   oyentes.forEach((avisar) => avisar());
 }
 
