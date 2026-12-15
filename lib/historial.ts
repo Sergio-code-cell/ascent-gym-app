@@ -1,6 +1,6 @@
 import { invalidarAnterior } from './anterior';
 import type { TipoEjercicio } from './ejercicios';
-import { invalidarMarcas } from './records-db';
+import { invalidarMarcas, recalcularSinFallar } from './records-db';
 import { supabase } from './supabase';
 
 export type TipoSerieGuardada = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
@@ -70,18 +70,23 @@ export async function obtenerEntreno(id: string) {
   return ordenar(data as unknown as EntrenoGuardado);
 }
 
+// Borra un entreno y rehace los récords de sus ejercicios con el historial que queda.
+// Devuelve false si el entreno se borró pero no se pudieron recalcular los récords.
 export async function borrarEntreno(id: string) {
-  // Las marcas de récord de sus ejercicios se reconstruyen con el historial que quede.
-  // Se hace antes de borrar: si el borrado fallara, las marcas se reconstruyen igual, sin daño.
   const usuario = (await supabase.auth.getSession()).data.session?.user.id;
+  let ejercicios: string[] = [];
   if (usuario) {
     const { data, error: errorLeer } = await supabase.from('workout_exercises').select('exercise_id').eq('workout_id', id);
     if (errorLeer) throw errorLeer;
-    await invalidarMarcas(usuario, [...new Set(data.map((e) => e.exercise_id as string))]);
+    ejercicios = [...new Set(data.map((e) => e.exercise_id as string))];
+    // Se borran las marcas antes: si algo fallara después, se reconstruyen solas con el historial.
+    await invalidarMarcas(usuario, ejercicios);
   }
   const { error } = await supabase.from('workouts').delete().eq('id', id).select('id').single();
   if (error) throw error;
   invalidarAnterior(); // la columna "Anterior" no debe seguir mostrando un entreno borrado
+  // Las medallas de los entrenos posteriores dependían de este: se vuelven a calcular.
+  return usuario ? recalcularSinFallar(usuario, ejercicios) : true;
 }
 
 export function fecha(iso: string) {

@@ -1,5 +1,6 @@
 import { invalidarAnterior } from './anterior';
-import { aNumero, aNumeroONulo, resumen, type EntrenoActivo } from './entreno';
+import { aNumero, resumen, type EntrenoActivo } from './entreno';
+import { filaEjercicio, filaSerie } from './filas-entreno';
 import { calcularRecords, type EjercicioParaRecords, type Origen } from './records';
 import { cargarMarcas, guardarMarcas } from './records-db';
 import { supabase } from './supabase';
@@ -49,13 +50,7 @@ export async function guardarEntreno(entreno: EntrenoActivo, nombre: string, not
     const filas = await supabase
       .from('workout_exercises')
       .insert(
-        ejercicios.map((e, orden) => ({
-          workout_id: creado.id,
-          exercise_id: e.exercise_id,
-          orden,
-          notas: e.notas || null,
-          superserie: e.superserie ?? null,
-        }))
+        ejercicios.map((e, orden) => ({ workout_id: creado.id, ...filaEjercicio(e, orden) }))
       )
       .select('id, orden');
     if (filas.error) throw filas.error;
@@ -64,13 +59,7 @@ export async function guardarEntreno(entreno: EntrenoActivo, nombre: string, not
     const series = ejercicios.flatMap((e, i) =>
       e.series.map((s, orden) => ({
         workout_exercise_id: ids.get(i),
-        orden,
-        peso_kg: e.tipo === 'peso_reps' ? aNumeroONulo(s.peso) : null,
-        reps: e.tipo === 'peso_reps' || e.tipo === 'reps' ? aNumeroONulo(s.reps) : null,
-        duracion_s: e.tipo === 'tiempo' || e.tipo === 'distancia_tiempo' ? aNumeroONulo(s.duracion) : null,
-        distancia_m: e.tipo === 'distancia_tiempo' ? aNumeroONulo(s.distancia) : null,
-        tipo_serie: s.tipo,
-        completada: true,
+        ...filaSerie(e, s, orden),
         es_pr: records.medallas[i][orden].es_pr,
         es_rec: records.medallas[i][orden].es_rec,
       }))

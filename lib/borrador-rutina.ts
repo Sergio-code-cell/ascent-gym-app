@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { crearAlmacen } from './almacen';
 import { crearAcciones, type EjercicioEntreno, type EntrenoActivo } from './entreno';
 
 // La rutina que se está creando o editando. Vive aquí (y no dentro de la pantalla del editor)
@@ -20,33 +20,20 @@ const vacio = (): Borrador => ({
   entreno: { inicio: 0, ejercicios: [] },
 });
 
-let estado: Borrador = vacio();
-const oyentes = new Set<() => void>();
+const almacen = crearAlmacen(vacio);
 
-function publicar(nuevo: Borrador) {
-  estado = nuevo;
-  oyentes.forEach((avisar) => avisar());
-}
-
-function suscribir(oyente: () => void) {
-  oyentes.add(oyente);
-  return () => {
-    oyentes.delete(oyente);
-  };
-}
-
-export function useBorrador() {
-  return useSyncExternalStore(suscribir, () => estado);
-}
+export const useBorrador = almacen.usar;
 
 export function abrirBorrador(datos: Partial<Omit<Borrador, 'entreno'>> & { ejercicios?: EjercicioEntreno[] }) {
   const { ejercicios, ...resto } = datos;
-  publicar({ ...vacio(), ...resto, entreno: { inicio: 0, ejercicios: ejercicios ?? [] } });
+  almacen.publicar({ ...vacio(), ...resto, entreno: { inicio: 0, ejercicios: ejercicios ?? [] } });
 }
 
 export function cambiarDatosBorrador(cambios: Partial<Pick<Borrador, 'nombre' | 'notas' | 'carpeta'>>) {
-  publicar({ ...estado, ...cambios });
+  almacen.publicar({ ...almacen.leer(), ...cambios });
 }
 
 // Las mismas acciones que el entreno (añadir series, mover ejercicios, superseries...) pero sobre el borrador.
-export const accionesBorrador = crearAcciones((accion) => publicar({ ...estado, entreno: accion(estado.entreno) }));
+export const accionesBorrador = crearAcciones((accion) =>
+  almacen.publicar({ ...almacen.leer(), entreno: accion(almacen.leer().entreno) })
+);

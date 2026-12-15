@@ -1,42 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
-import { CifrasEntreno } from '@/components/cifras-entreno';
 import { ListaRutinas } from '@/components/lista-rutinas';
+import { TarjetaEntreno } from '@/components/tarjeta-entreno';
 import { Boton, Tarjeta, Texto } from '@/components/ui';
-import { mayuscula } from '@/lib/ejercicios';
-import { fecha, listarEntrenos, type EntrenoGuardado } from '@/lib/historial';
-import { colors, radius, spacing } from '@/lib/theme';
+import { listarEntrenos, type EntrenoGuardado } from '@/lib/historial';
+import { colors, spacing } from '@/lib/theme';
 
 const PAGINA = 20;
-
-function TarjetaEntreno({ entreno }: { entreno: EntrenoGuardado }) {
-  const resto = entreno.workout_exercises.length - 3;
-  return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/entrenos/[id]', params: { id: entreno.id } })}
-      style={({ pressed }) => pressed && { opacity: 0.7 }}
-    >
-      <Tarjeta>
-        <Text style={s.nombre}>{entreno.nombre}</Text>
-        <Texto apagado>{fecha(entreno.inicio)}</Texto>
-        <CifrasEntreno entreno={entreno} />
-        {entreno.workout_exercises.slice(0, 3).map((e) => (
-          <View key={e.id} style={s.ejercicio}>
-            <Image source={e.exercises?.imagen_url} style={s.miniatura} contentFit="cover" cachePolicy="memory-disk" />
-            <Text style={s.ejercicioTexto} numberOfLines={1}>
-              {e.workout_sets.length} × {mayuscula(e.exercises?.nombre ?? 'Ejercicio')}
-            </Text>
-          </View>
-        ))}
-        {resto > 0 && <Texto apagado>{resto === 1 ? 'Y 1 ejercicio más' : `Y ${resto} ejercicios más`}</Texto>}
-      </Tarjeta>
-    </Pressable>
-  );
-}
 
 // Inicio: las carpetas de rutinas (más adelante) y el feed de tus entrenos.
 export default function Inicio() {
@@ -119,8 +93,4 @@ const s = StyleSheet.create({
   logo: { width: 180, height: 40, marginBottom: spacing.sm },
   seccion: { color: colors.text, fontSize: 18, fontWeight: '800', marginTop: spacing.sm },
   vacio: { alignItems: 'center', paddingVertical: spacing.xl },
-  nombre: { color: colors.text, fontSize: 17, fontWeight: '800' },
-  ejercicio: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  miniatura: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: '#FFFFFF' },
-  ejercicioTexto: { flex: 1, color: colors.text, fontSize: 15 },
 });

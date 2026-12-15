@@ -1,5 +1,6 @@
 // Utilidades del entreno sin dependencias de pantalla ni de base de datos
 // (así también las usan las conversiones de rutinas y se pueden probar aparte).
+import type { TipoEjercicio } from './ejercicios';
 import type { Serie } from './entreno';
 
 export const DESCANSO_POR_DEFECTO = 90;
@@ -31,3 +32,10 @@ export const nuevaSerie = (anterior?: Serie): Serie => ({
   hecha: false,
   tipo: 'normal',
 });
+
+// ¿Falta algún dato para poder dar la serie por hecha?, según el tipo de ejercicio.
+export function faltaAlgo(tipo: TipoEjercicio, serie: Serie) {
+  if (tipo === 'tiempo') return !aNumero(serie.duracion);
+  if (tipo === 'distancia_tiempo') return !aNumero(serie.duracion) || !aNumero(serie.distancia);
+  return !aNumero(serie.reps);
+}

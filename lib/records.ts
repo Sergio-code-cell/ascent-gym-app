@@ -186,3 +186,57 @@ export function marcasDeHistorial(series: { id: string; peso: number; reps: numb
     mejor_1rm_estimado: rm > 0 ? rm : null,
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Reproducir el historial: se usa al editar o borrar un entreno antiguo.
+// Las medallas de un entreno dependen de todos los anteriores, así que si cambia uno del pasado
+// hay que volver a repasar, de más antiguo a más reciente, todos los entrenos de ese ejercicio.
+// ---------------------------------------------------------------------------------------------
+
+// Un ejercicio dentro de un entreno ya guardado.
+export type BloqueGuardado = {
+  id: string; // id del ejercicio dentro del entreno (solo para desempatar)
+  inicio: string; // cuándo empezó el entreno (fecha ISO)
+  orden: number; // posición del ejercicio dentro de ese entreno
+  series: { id: string; orden: number; peso: number; reps: number; tipo: TipoSerieRecords }[];
+};
+
+export type Reproduccion = {
+  // Medalla de cada serie, por id de serie. Las series que no cuentan no aparecen.
+  medallas: Map<string, { es_pr: boolean; es_rec: boolean }>;
+  // Las marcas con las que queda el ejercicio, o null si no hay ninguna serie válida.
+  marcas: Marcas | null;
+};
+
+export function reproducirHistorial(exercise_id: string, bloques: BloqueGuardado[]): Reproduccion {
+  const cronologico = [...bloques].sort(
+    (a, b) => Date.parse(a.inicio) - Date.parse(b.inicio) || a.orden - b.orden || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
+
+  const medallas = new Map<string, { es_pr: boolean; es_rec: boolean }>();
+  let marcas: Marcas | null = null;
+
+  for (const bloque of cronologico) {
+    const series = [...bloque.series].sort((a, b) => a.orden - b.orden);
+    const previos = new Map<string, Marcas>();
+    if (marcas) previos.set(exercise_id, marcas);
+
+    const resultado = calcularRecords(
+      [{ exercise_id, conPeso: true, series: series.map((s) => ({ peso: s.peso, reps: s.reps, tipo: s.tipo })) }],
+      previos
+    );
+    series.forEach((s, i) => medallas.set(s.id, resultado.medallas[0][i]));
+
+    const nuevas = resultado.actualizar.get(exercise_id);
+    if (nuevas) {
+      marcas = {
+        ...nuevas.marcas,
+        mejor_peso_set_id: nuevas.pesoOrigen ? series[nuevas.pesoOrigen.serie].id : nuevas.marcas.mejor_peso_set_id,
+        mejor_volumen_set_id: nuevas.volumenOrigen
+          ? series[nuevas.volumenOrigen.serie].id
+          : nuevas.marcas.mejor_volumen_set_id,
+      };
+    }
+  }
+  return { medallas, marcas };
+}

@@ -9,8 +9,8 @@ import { mayuscula } from '@/lib/ejercicios';
 import type { TipoEjercicio } from '@/lib/ejercicios';
 import type { SerieGuardada } from '@/lib/historial';
 import {
-  aNumero,
   DESCANSO_POR_DEFECTO,
+  faltaAlgo,
   minutos,
   siguienteTipo,
   useEntreno,
@@ -37,13 +37,6 @@ function textoCorto(serie?: SerieGuardada) {
   return '—';
 }
 
-// Qué campo hay que rellenar para dar la serie por hecha, según el tipo de ejercicio.
-function faltaAlgo(tipo: TipoEjercicio, serie: Serie) {
-  if (tipo === 'tiempo') return !aNumero(serie.duracion);
-  if (tipo === 'distancia_tiempo') return !aNumero(serie.duracion) || !aNumero(serie.distancia);
-  return !aNumero(serie.reps);
-}
-
 function FilaSerie({
   ejercicio,
   tipo,
@@ -60,7 +53,7 @@ function FilaSerie({
   anterior?: SerieGuardada;
 }) {
   const { cambiarSerie, quitarSerie, empezarDescanso, destino } = useEntreno();
-  const esRutina = destino === 'rutina';
+  const sinCheck = destino !== 'entreno'; // editando una rutina o un entreno guardado: sin "Anterior" ni check
   const especial = serie.tipo !== 'normal' ? TIPOS[serie.tipo] : null;
 
   function marcar() {
@@ -73,7 +66,7 @@ function FilaSerie({
   }
 
   return (
-    <View style={[s.fila, serie.hecha && s.filaHecha]}>
+    <View style={[s.fila, serie.hecha && !sinCheck && s.filaHecha]}>
       <Pressable
         onPress={() => cambiarSerie(ejercicio, serie.clave, { tipo: siguienteTipo(serie.tipo) })}
         onLongPress={() => confirmar(`Borrar serie ${numero}`, '', 'Borrar', () => quitarSerie(ejercicio, serie.clave))}
@@ -82,7 +75,7 @@ function FilaSerie({
       >
         <Text style={[s.numeroTexto, especial && { color: especial.color }]}>{especial ? especial.letra : numero}</Text>
       </Pressable>
-      {!esRutina && (
+      {!sinCheck && (
         <Text style={s.anterior} numberOfLines={1}>
           {textoCorto(anterior)}
         </Text>
@@ -139,7 +132,7 @@ function FilaSerie({
           style={s.campo}
         />
       )}
-      {!esRutina && (
+      {!sinCheck && (
         <Pressable onPress={marcar} accessibilityLabel={`Marcar serie ${numero}`} style={s.check}>
           <Ionicons
             name={serie.hecha ? 'checkmark-circle' : 'checkmark-circle-outline'}
@@ -175,12 +168,13 @@ export function BloqueEjercicio({
 }: Props) {
   const { anadirSerie, quitarEjercicio, cambiarDescanso, cambiarNotas, moverEjercicio, quitarDeSuperserie, destino } =
     useEntreno();
-  const esRutina = destino === 'rutina'; // editando una rutina: sin "Anterior" ni series hechas
+  const sinCheck = destino !== 'entreno'; // editando una rutina o un entreno guardado: sin "Anterior" ni series hechas
+  const conDescanso = destino !== 'edicion'; // un entreno guardado no guarda el descanso de cada ejercicio
   const descanso = ejercicio.descanso ?? DESCANSO_POR_DEFECTO;
   const [anterior, setAnterior] = useState<SerieGuardada[]>([]);
 
   useEffect(() => {
-    if (esRutina) return;
+    if (sinCheck) return;
     let activo = true;
     anteriorDe(ejercicio.exercise_id).then((series) => {
       if (activo) setAnterior(series);
@@ -188,7 +182,7 @@ export function BloqueEjercicio({
     return () => {
       activo = false;
     };
-  }, [ejercicio.exercise_id, esRutina]);
+  }, [ejercicio.exercise_id, sinCheck]);
   const [notasAbiertas, setNotasAbiertas] = useState(!!ejercicio.notas);
 
   return (
@@ -246,7 +240,12 @@ export function BloqueEjercicio({
                 />
               </Pressable>
               <Pressable
-                onPress={() => router.push({ pathname: '/ejercicios/selector', params: esRutina ? { sustituir: ejercicio.clave, destino: 'rutina' } : { sustituir: ejercicio.clave } })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/ejercicios/selector',
+                    params: sinCheck ? { sustituir: ejercicio.clave, destino } : { sustituir: ejercicio.clave },
+                  })
+                }
                 hitSlop={8}
                 accessibilityLabel="Sustituir ejercicio"
               >
@@ -279,29 +278,31 @@ export function BloqueEjercicio({
             />
           )}
 
-          <View style={s.descanso}>
-            <Ionicons name="timer-outline" size={18} color={colors.textMuted} />
-            <Text style={s.descansoTexto}>Descanso</Text>
-            <Pressable
-              onPress={() => cambiarDescanso(ejercicio.clave, Math.max(0, descanso - 15))}
-              accessibilityLabel="Menos descanso"
-              style={s.paso}
-            >
-              <Ionicons name="remove" size={18} color={colors.text} />
-            </Pressable>
-            <Text style={s.tiempo}>{descanso ? minutos(descanso) : 'No'}</Text>
-            <Pressable
-              onPress={() => cambiarDescanso(ejercicio.clave, Math.min(600, descanso + 15))}
-              accessibilityLabel="Más descanso"
-              style={s.paso}
-            >
-              <Ionicons name="add" size={18} color={colors.text} />
-            </Pressable>
-          </View>
+          {conDescanso && (
+            <View style={s.descanso}>
+              <Ionicons name="timer-outline" size={18} color={colors.textMuted} />
+              <Text style={s.descansoTexto}>Descanso</Text>
+              <Pressable
+                onPress={() => cambiarDescanso(ejercicio.clave, Math.max(0, descanso - 15))}
+                accessibilityLabel="Menos descanso"
+                style={s.paso}
+              >
+                <Ionicons name="remove" size={18} color={colors.text} />
+              </Pressable>
+              <Text style={s.tiempo}>{descanso ? minutos(descanso) : 'No'}</Text>
+              <Pressable
+                onPress={() => cambiarDescanso(ejercicio.clave, Math.min(600, descanso + 15))}
+                accessibilityLabel="Más descanso"
+                style={s.paso}
+              >
+                <Ionicons name="add" size={18} color={colors.text} />
+              </Pressable>
+            </View>
+          )}
 
           <View style={s.fila}>
             <Text style={[s.columna, s.numero]}>Serie</Text>
-            {!esRutina && <Text style={[s.columna, s.anterior]}>Anterior</Text>}
+            {!sinCheck && <Text style={[s.columna, s.anterior]}>Anterior</Text>}
             {ejercicio.tipo === 'peso_reps' && <Text style={[s.columna, s.encabezado]}>Kg</Text>}
             {ejercicio.tipo === 'distancia_tiempo' && <Text style={[s.columna, s.encabezado]}>Metros</Text>}
             {(ejercicio.tipo === 'peso_reps' || ejercicio.tipo === 'reps') && (
@@ -310,7 +311,7 @@ export function BloqueEjercicio({
             {(ejercicio.tipo === 'tiempo' || ejercicio.tipo === 'distancia_tiempo') && (
               <Text style={[s.columna, s.encabezado]}>Segundos</Text>
             )}
-            {!esRutina && <View style={s.check} />}
+            {!sinCheck && <View style={s.check} />}
           </View>
 
           {ejercicio.series.map((serie, i) => (

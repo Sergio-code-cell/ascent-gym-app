@@ -6,7 +6,7 @@ import type { EjercicioResumen, TipoEjercicio } from './ejercicios';
 import { aNumero, nuevaClave, nuevaSerie } from './util-entreno';
 
 // Estas utilidades viven en util-entreno.ts; se reexportan para no cambiar los imports que ya existen.
-export { aNumero, aNumeroONulo, DESCANSO_POR_DEFECTO, minutos } from './util-entreno';
+export { aNumero, aNumeroONulo, DESCANSO_POR_DEFECTO, faltaAlgo, minutos } from './util-entreno';
 
 export type TipoSerie = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
 const ORDEN_TIPOS: TipoSerie[] = ['normal', 'calentamiento', 'dropset', 'fallo'];
@@ -169,8 +169,10 @@ export function crearAcciones(cambiar: Cambiar) {
 export type Contexto = ReturnType<typeof crearAcciones> & {
   entreno: EntrenoActivo | null;
   cargado: boolean;
-  // "entreno": lo que se ve es el entreno en curso. "rutina": se está editando una rutina (sin series hechas ni descansos).
-  destino: 'entreno' | 'rutina';
+  // "entreno": lo que se ve es el entreno en curso.
+  // "rutina": se está editando una rutina (sin series hechas, con descansos).
+  // "edicion": se está editando un entreno ya guardado (sin series hechas ni descansos).
+  destino: 'entreno' | 'rutina' | 'edicion';
   empezar: () => void;
   // Empieza un entreno con estos ejercicios (los de una rutina), sustituyendo el que hubiera.
   empezarDesde: (ejercicios: EjercicioEntreno[], rutina?: { id: string; nombre: string }) => void;

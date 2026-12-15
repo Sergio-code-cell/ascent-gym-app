@@ -1,4 +1,4 @@
-import { marcasDeHistorial, type Marcas } from './records';
+import { marcasDeHistorial, reproducirHistorial, type BloqueGuardado, type Marcas } from './records';
 import { supabase } from './supabase';
 
 const POR_PAGINA = 1000; // Supabase devuelve como mucho 1.000 filas de golpe
@@ -86,4 +86,143 @@ export async function invalidarMarcas(usuario: string, ids: string[]) {
   if (ids.length === 0) return;
   const { error } = await supabase.from('personal_records').delete().eq('owner_id', usuario).in('exercise_id', ids);
   if (error) throw error;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Recalcular los récords tras editar o borrar un entreno antiguo.
+// ---------------------------------------------------------------------------------------------
+
+const POR_LOTE = 100; // ids por petición (van en la dirección de la petición, no pueden ser miles)
+
+function lotes<T>(lista: T[]) {
+  const resultado: T[][] = [];
+  for (let i = 0; i < lista.length; i += POR_LOTE) resultado.push(lista.slice(i, i + POR_LOTE));
+  return resultado;
+}
+
+type SerieConMedalla = { id: string; es_pr: boolean; es_rec: boolean; workout_id: string };
+
+// Todos los entrenos (de tu cuenta) en los que sale un ejercicio, con sus series.
+async function bloquesDelEjercicio(usuario: string, exerciseId: string) {
+  const bloques: BloqueGuardado[] = [];
+  const guardadas: SerieConMedalla[] = [];
+  for (let desde = 0; ; desde += POR_PAGINA) {
+    const { data, error } = await supabase
+      .from('workout_exercises')
+      .select(
+        'id, orden, workouts!inner(id, inicio, owner_id), workout_sets(id, orden, peso_kg, reps, tipo_serie, completada, es_pr, es_rec)'
+      )
+      .eq('exercise_id', exerciseId)
+      .eq('workouts.owner_id', usuario)
+      .order('id')
+      .range(desde, desde + POR_PAGINA - 1);
+    if (error) throw error;
+    for (const fila of data as any[]) {
+      const entreno = Array.isArray(fila.workouts) ? fila.workouts[0] : fila.workouts;
+      const series = (fila.workout_sets as any[]).map((s) => ({
+        id: s.id as string,
+        orden: s.orden as number,
+        peso: Number(s.peso_kg ?? 0),
+        reps: Number(s.reps ?? 0),
+        tipo: s.tipo_serie,
+        completada: !!s.completada,
+      }));
+      for (const s of fila.workout_sets as any[]) {
+        guardadas.push({ id: s.id, es_pr: !!s.es_pr, es_rec: !!s.es_rec, workout_id: entreno.id });
+      }
+      bloques.push({
+        id: fila.id,
+        inicio: entreno.inicio,
+        orden: fila.orden,
+        // Las series sin completar no cuentan para los récords.
+        series: series.filter((s) => s.completada).map(({ completada, ...resto }) => resto),
+      });
+    }
+    if (data.length < POR_PAGINA) break;
+  }
+  return { bloques, guardadas };
+}
+
+// Vuelve a repasar el historial de cada ejercicio, de más antiguo a más reciente, y deja bien:
+//  - las medallas PR y REC de todas sus series,
+//  - el número de récords de cada entreno afectado,
+//  - las marcas personales (tabla personal_records).
+// "ids" son los ejercicios afectados. "entrenos" son entrenos cuyo número de récords hay que
+// recontar aunque sus medallas no cambien (por ejemplo, el que se acaba de editar).
+export async function recalcularRecords(usuario: string, ids: string[], entrenos: string[] = []) {
+  const unicos = [...new Set(ids)];
+  const afectados = new Set(entrenos);
+
+  if (unicos.length > 0) {
+    // Solo los ejercicios de peso y reps tienen récords.
+    const { data: tipos, error } = await supabase.from('exercises').select('id, tipo').in('id', unicos);
+    if (error) throw error;
+    const conPeso = tipos.filter((t) => t.tipo === 'peso_reps').map((t) => t.id as string);
+    const sinPeso = unicos.filter((id) => !conPeso.includes(id));
+    await invalidarMarcas(usuario, sinPeso);
+
+    await Promise.all(
+      conPeso.map(async (exerciseId) => {
+        const { bloques, guardadas } = await bloquesDelEjercicio(usuario, exerciseId);
+        const { medallas, marcas } = reproducirHistorial(exerciseId, bloques);
+
+        // Solo se tocan las series cuya medalla ha cambiado.
+        const porCambiar = new Map<string, string[]>();
+        for (const s of guardadas) {
+          const nueva = medallas.get(s.id) ?? { es_pr: false, es_rec: false };
+          if (nueva.es_pr === s.es_pr && nueva.es_rec === s.es_rec) continue;
+          const grupo = `${nueva.es_pr}:${nueva.es_rec}`;
+          porCambiar.set(grupo, [...(porCambiar.get(grupo) ?? []), s.id]);
+          afectados.add(s.workout_id);
+        }
+        for (const [grupo, series] of porCambiar) {
+          const [es_pr, es_rec] = grupo.split(':').map((v) => v === 'true');
+          for (const lote of lotes(series)) {
+            const { error: errorMedallas } = await supabase.from('workout_sets').update({ es_pr, es_rec }).in('id', lote);
+            if (errorMedallas) throw errorMedallas;
+          }
+        }
+
+        if (marcas) await guardarMarcas(usuario, [{ exercise_id: exerciseId, ...marcas }]);
+        else await invalidarMarcas(usuario, [exerciseId]);
+      })
+    );
+  }
+
+  await recontarRecords([...afectados]);
+}
+
+// Deja en cada entreno el número de series con medalla que tiene ahora.
+async function recontarRecords(entrenos: string[]) {
+  for (const lote of lotes(entrenos)) {
+    const { data, error } = await supabase
+      .from('workouts')
+      .select('id, num_records, workout_exercises(workout_sets(es_pr, es_rec))')
+      .in('id', lote);
+    if (error) throw error;
+    for (const entreno of data as any[]) {
+      let total = 0;
+      for (const e of entreno.workout_exercises) {
+        for (const s of e.workout_sets) total += (s.es_pr ? 1 : 0) + (s.es_rec ? 1 : 0);
+      }
+      if (total === entreno.num_records) continue;
+      const { error: errorEntreno } = await supabase.from('workouts').update({ num_records: total }).eq('id', entreno.id);
+      if (errorEntreno) throw errorEntreno;
+    }
+  }
+}
+
+// Igual que recalcularRecords, pero para después de haber guardado o borrado un entreno:
+// los datos ya están hechos, así que un fallo aquí no debe hacer creer que no se guardó nada.
+// Reintenta una vez y devuelve false si no ha podido.
+export async function recalcularSinFallar(usuario: string, ids: string[], entrenos: string[] = []) {
+  for (let intento = 0; intento < 2; intento++) {
+    try {
+      await recalcularRecords(usuario, ids, entrenos);
+      return true;
+    } catch (e) {
+      if (intento === 1) console.warn('No se pudieron recalcular los récords', e);
+    }
+  }
+  return false;
 }

@@ -7,16 +7,18 @@ import { ListaEjercicios } from '@/components/lista-ejercicios';
 import { Boton } from '@/components/ui';
 import type { EjercicioResumen } from '@/lib/ejercicios';
 import { accionesBorrador } from '@/lib/borrador-rutina';
+import { accionesEdicion } from '@/lib/borrador-edicion';
 import { useEntreno } from '@/lib/entreno';
 import { colors, spacing } from '@/lib/theme';
 
+// Con "destino": rutina o edicion, los ejercicios van al borrador de esa pantalla en lugar de al entreno en curso.
 // Sin "sustituir": marcar varios y añadirlos al entreno.
 // Con "sustituir" (la clave del ejercicio a cambiar): elegir uno solo y sustituirlo al momento.
 export default function SelectorEjercicios() {
   const { sustituir, destino } = useLocalSearchParams<{ sustituir?: string; destino?: string }>();
   const entreno = useEntreno();
-  // Con destino=rutina los ejercicios van al borrador de la rutina que se está editando, no al entreno en curso.
-  const { anadirEjercicios, sustituirEjercicio } = destino === 'rutina' ? accionesBorrador : entreno;
+  const { anadirEjercicios, sustituirEjercicio } =
+    destino === 'rutina' ? accionesBorrador : destino === 'edicion' ? accionesEdicion : entreno;
   const [elegidos, setElegidos] = useState<EjercicioResumen[]>([]);
   const margenes = useSafeAreaInsets();
 
