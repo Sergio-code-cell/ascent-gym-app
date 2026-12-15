@@ -116,6 +116,11 @@ export default function Resumen() {
 
       <Boton titulo="Listo" onPress={salir} />
       <Boton
+        titulo="Guardar como rutina"
+        variante="secundario"
+        onPress={() => router.push({ pathname: '/rutinas/editor', params: { desdeEntreno: entreno.id } })}
+      />
+      <Boton
         titulo="Ver entreno"
         variante="secundario"
         onPress={() => router.replace({ pathname: '/entrenos/[id]', params: { id: entreno.id } })}

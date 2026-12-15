@@ -1,3 +1,4 @@
+import type { TipoEjercicio } from './ejercicios';
 import { invalidarMarcas } from './records-db';
 import { supabase } from './supabase';
 
@@ -36,13 +37,13 @@ export type EntrenoGuardado = {
     exercise_id: string;
     notas: string | null;
     superserie: number | null;
-    exercises: { nombre: string; imagen_url: string | null } | null;
+    exercises: { nombre: string; imagen_url: string | null; tipo: TipoEjercicio } | null;
     workout_sets: SerieGuardada[];
   }[];
 };
 
 const CAMPOS =
-  'id, nombre, notas, inicio, fin, volumen_total, num_records, workout_exercises(id, orden, exercise_id, notas, superserie, exercises(nombre, imagen_url), workout_sets(orden, peso_kg, reps, duracion_s, distancia_m, tipo_serie, es_pr, es_rec))';
+  'id, nombre, notas, inicio, fin, volumen_total, num_records, workout_exercises(id, orden, exercise_id, notas, superserie, exercises(nombre, imagen_url, tipo), workout_sets(orden, peso_kg, reps, duracion_s, distancia_m, tipo_serie, es_pr, es_rec))';
 
 // La base de datos no garantiza el orden de las filas anidadas.
 function ordenar(entreno: EntrenoGuardado) {

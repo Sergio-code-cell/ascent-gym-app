@@ -3,6 +3,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { Vibration } from 'react-native';
 import { useAuth } from './auth';
 import type { EjercicioResumen, TipoEjercicio } from './ejercicios';
+import { aNumero, nuevaClave, nuevaSerie } from './util-entreno';
+
+// Estas utilidades viven en util-entreno.ts; se reexportan para no cambiar los imports que ya existen.
+export { aNumero, aNumeroONulo, DESCANSO_POR_DEFECTO, minutos } from './util-entreno';
 
 export type TipoSerie = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
 const ORDEN_TIPOS: TipoSerie[] = ['normal', 'calentamiento', 'dropset', 'fallo'];
@@ -37,24 +41,12 @@ export type EjercicioEntreno = {
 // El descanso se guarda como hora de fin para que siga contando aunque se cierre la app.
 export type Descanso = { fin: number; total: number };
 
-export type EntrenoActivo = { inicio: number; ejercicios: EjercicioEntreno[]; descanso?: Descanso | null };
-
-export const DESCANSO_POR_DEFECTO = 90;
-
-export function minutos(segundos: number) {
-  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
-}
-
-export function aNumero(texto: string) {
-  const n = Number(texto.replace(',', '.'));
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
-// Para los campos que no aplican a un tipo de ejercicio: null en vez de 0.
-export function aNumeroONulo(texto: string) {
-  const n = aNumero(texto);
-  return n > 0 ? n : null;
-}
+export type EntrenoActivo = {
+  inicio: number;
+  ejercicios: EjercicioEntreno[];
+  descanso?: Descanso | null;
+  rutina?: { id: string; nombre: string } | null; // la rutina de la que se ha partido, si la hay
+};
 
 // Solo cuentan las series marcadas como hechas, y solo las de peso y reps suman volumen.
 export function resumen(entreno: EntrenoActivo) {
@@ -70,41 +62,122 @@ export function resumen(entreno: EntrenoActivo) {
   return { series, volumen };
 }
 
-const nuevaClave = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+// Quien recibe los cambios: el entreno en curso, o el borrador de una rutina (ver borrador-rutina.ts).
+export type Cambiar = (accion: (entreno: EntrenoActivo) => EntrenoActivo) => void;
 
-// Una serie nueva copia el peso y las reps de la anterior.
-const nuevaSerie = (anterior?: Serie): Serie => ({
-  clave: nuevaClave(),
-  peso: anterior?.peso ?? '',
-  reps: anterior?.reps ?? '',
-  duracion: anterior?.duracion ?? '',
-  distancia: anterior?.distancia ?? '',
-  hecha: false,
-  tipo: 'normal',
-});
+// Todas las acciones que modifican los ejercicios y series. Se usan igual para entrenar y para editar rutinas.
+export function crearAcciones(cambiar: Cambiar) {
+  function cambiarEjercicio(clave: string, accion: (e: EjercicioEntreno) => EjercicioEntreno) {
+    cambiar((entreno) => ({
+      ...entreno,
+      ejercicios: entreno.ejercicios.map((e) => (e.clave === clave ? accion(e) : e)),
+    }));
+  }
 
-type Contexto = {
+  return {
+    anadirEjercicios: (nuevos: EjercicioResumen[]) =>
+      cambiar((entreno) => ({
+        ...entreno,
+        ejercicios: [
+          ...entreno.ejercicios,
+          ...nuevos.map((e) => ({
+            clave: nuevaClave(),
+            exercise_id: e.id,
+            nombre: e.nombre,
+            imagen_url: e.imagen_url,
+            tipo: e.tipo,
+            series: [nuevaSerie()],
+          })),
+        ],
+      })),
+    quitarEjercicio: (clave: string) =>
+      cambiar((entreno) => ({ ...entreno, ejercicios: entreno.ejercicios.filter((e) => e.clave !== clave) })),
+    anadirSerie: (clave: string) =>
+      cambiarEjercicio(clave, (e) => ({ ...e, series: [...e.series, nuevaSerie(e.series.at(-1))] })),
+    quitarSerie: (clave: string, serie: string) =>
+      cambiarEjercicio(clave, (e) => ({ ...e, series: e.series.filter((s) => s.clave !== serie) })),
+    cambiarSerie: (clave: string, serie: string, cambios: Partial<Serie>) =>
+      cambiarEjercicio(clave, (e) => ({
+        ...e,
+        series: e.series.map((s) => (s.clave === serie ? { ...s, ...cambios } : s)),
+      })),
+    cambiarDescanso: (clave: string, segundos: number) => cambiarEjercicio(clave, (e) => ({ ...e, descanso: segundos })),
+    empezarDescanso: (segundos: number) =>
+      cambiar((entreno) => ({
+        ...entreno,
+        descanso: segundos > 0 ? { fin: Date.now() + segundos * 1000, total: segundos } : null,
+      })),
+    ajustarDescanso: (segundos: number) =>
+      cambiar((entreno) =>
+        entreno.descanso
+          ? {
+              ...entreno,
+              descanso: {
+                fin: entreno.descanso.fin + segundos * 1000,
+                total: Math.max(1, entreno.descanso.total + segundos),
+              },
+            }
+          : entreno
+      ),
+    saltarDescanso: () => cambiar((entreno) => ({ ...entreno, descanso: null })),
+    cambiarNotas: (clave: string, notas: string) => cambiarEjercicio(clave, (e) => ({ ...e, notas })),
+    moverEjercicio: (clave: string, direccion: -1 | 1) =>
+      cambiar((entreno) => {
+        const i = entreno.ejercicios.findIndex((e) => e.clave === clave);
+        const j = i + direccion;
+        if (i < 0 || j < 0 || j >= entreno.ejercicios.length) return entreno;
+        const ejercicios = [...entreno.ejercicios];
+        [ejercicios[i], ejercicios[j]] = [ejercicios[j], ejercicios[i]];
+        return { ...entreno, ejercicios };
+      }),
+    // Agrupa los ejercicios elegidos como superserie, dejándolos uno junto a otro.
+    agruparSuperserie: (claves: string[]) =>
+      cambiar((entreno) => {
+        const grupo = Math.max(0, ...entreno.ejercicios.map((e) => e.superserie ?? 0)) + 1;
+        const idx = entreno.ejercicios.findIndex((e) => e.clave === claves[0]);
+        const resto = entreno.ejercicios.filter((e) => !claves.includes(e.clave));
+        const elegidos = claves
+          .map((c) => entreno.ejercicios.find((e) => e.clave === c))
+          .filter((e): e is EjercicioEntreno => !!e)
+          .map((e) => ({ ...e, superserie: grupo }));
+        const ejercicios = [...resto.slice(0, idx), ...elegidos, ...resto.slice(idx)];
+        return { ...entreno, ejercicios };
+      }),
+    quitarDeSuperserie: (clave: string) =>
+      cambiar((entreno) => {
+        const ejercicio = entreno.ejercicios.find((e) => e.clave === clave);
+        const grupo = ejercicio?.superserie;
+        let ejercicios = entreno.ejercicios.map((e) => (e.clave === clave ? { ...e, superserie: null } : e));
+        // Si solo queda uno en el grupo, deja de ser superserie.
+        if (grupo && ejercicios.filter((e) => e.superserie === grupo).length === 1) {
+          ejercicios = ejercicios.map((e) => (e.superserie === grupo ? { ...e, superserie: null } : e));
+        }
+        return { ...entreno, ejercicios };
+      }),
+    // Cambia de ejercicio conservando series, notas y descanso; se reinicia el tipo de cada serie.
+    sustituirEjercicio: (clave: string, nuevo: EjercicioResumen) =>
+      cambiarEjercicio(clave, (e) => ({
+        ...e,
+        exercise_id: nuevo.id,
+        nombre: nuevo.nombre,
+        imagen_url: nuevo.imagen_url,
+        tipo: nuevo.tipo,
+      })),
+  };
+}
+
+export type Contexto = ReturnType<typeof crearAcciones> & {
   entreno: EntrenoActivo | null;
   cargado: boolean;
+  // "entreno": lo que se ve es el entreno en curso. "rutina": se está editando una rutina (sin series hechas ni descansos).
+  destino: 'entreno' | 'rutina';
   empezar: () => void;
+  // Empieza un entreno con estos ejercicios (los de una rutina), sustituyendo el que hubiera.
+  empezarDesde: (ejercicios: EjercicioEntreno[], rutina?: { id: string; nombre: string }) => void;
   descartar: () => void;
-  anadirEjercicios: (ejercicios: EjercicioResumen[]) => void;
-  quitarEjercicio: (ejercicio: string) => void;
-  anadirSerie: (ejercicio: string) => void;
-  quitarSerie: (ejercicio: string, serie: string) => void;
-  cambiarSerie: (ejercicio: string, serie: string, cambios: Partial<Serie>) => void;
-  cambiarDescanso: (ejercicio: string, segundos: number) => void;
-  empezarDescanso: (segundos: number) => void;
-  ajustarDescanso: (segundos: number) => void;
-  saltarDescanso: () => void;
-  cambiarNotas: (ejercicio: string, notas: string) => void;
-  moverEjercicio: (ejercicio: string, direccion: -1 | 1) => void;
-  agruparSuperserie: (ejercicios: string[]) => void;
-  quitarDeSuperserie: (ejercicio: string) => void;
-  sustituirEjercicio: (ejercicio: string, nuevo: EjercicioResumen) => void;
 };
 
-const EntrenoContext = createContext<Contexto | null>(null);
+export const EntrenoContext = createContext<Contexto | null>(null);
 
 export function EntrenoProvider({ children }: { children: ReactNode }) {
   const usuario = useAuth().session?.user.id ?? null;
@@ -156,109 +229,18 @@ export function EntrenoProvider({ children }: { children: ReactNode }) {
     setEstado((actual) => (actual.entreno ? { ...actual, entreno: accion(actual.entreno) } : actual));
   }
 
-  function cambiarEjercicio(clave: string, accion: (e: EjercicioEntreno) => EjercicioEntreno) {
-    cambiar((entreno) => ({
-      ...entreno,
-      ejercicios: entreno.ejercicios.map((e) => (e.clave === clave ? accion(e) : e)),
-    }));
-  }
-
   const valor: Contexto = {
     entreno: cargado ? estado.entreno : null,
     cargado,
+    destino: 'entreno',
     empezar: () =>
       setEstado((actual) =>
         actual.entreno ? actual : { ...actual, entreno: { inicio: Date.now(), ejercicios: [] } }
       ),
+    empezarDesde: (ejercicios, rutina) =>
+      setEstado((actual) => ({ ...actual, entreno: { inicio: Date.now(), ejercicios, rutina: rutina ?? null } })),
     descartar: () => setEstado((actual) => ({ ...actual, entreno: null })),
-    anadirEjercicios: (nuevos) =>
-      cambiar((entreno) => ({
-        ...entreno,
-        ejercicios: [
-          ...entreno.ejercicios,
-          ...nuevos.map((e) => ({
-            clave: nuevaClave(),
-            exercise_id: e.id,
-            nombre: e.nombre,
-            imagen_url: e.imagen_url,
-            tipo: e.tipo,
-            series: [nuevaSerie()],
-          })),
-        ],
-      })),
-    quitarEjercicio: (clave) =>
-      cambiar((entreno) => ({ ...entreno, ejercicios: entreno.ejercicios.filter((e) => e.clave !== clave) })),
-    anadirSerie: (clave) =>
-      cambiarEjercicio(clave, (e) => ({ ...e, series: [...e.series, nuevaSerie(e.series.at(-1))] })),
-    quitarSerie: (clave, serie) =>
-      cambiarEjercicio(clave, (e) => ({ ...e, series: e.series.filter((s) => s.clave !== serie) })),
-    cambiarSerie: (clave, serie, cambios) =>
-      cambiarEjercicio(clave, (e) => ({
-        ...e,
-        series: e.series.map((s) => (s.clave === serie ? { ...s, ...cambios } : s)),
-      })),
-    cambiarDescanso: (clave, segundos) => cambiarEjercicio(clave, (e) => ({ ...e, descanso: segundos })),
-    empezarDescanso: (segundos) =>
-      cambiar((entreno) => ({
-        ...entreno,
-        descanso: segundos > 0 ? { fin: Date.now() + segundos * 1000, total: segundos } : null,
-      })),
-    ajustarDescanso: (segundos) =>
-      cambiar((entreno) =>
-        entreno.descanso
-          ? {
-              ...entreno,
-              descanso: {
-                fin: entreno.descanso.fin + segundos * 1000,
-                total: Math.max(1, entreno.descanso.total + segundos),
-              },
-            }
-          : entreno
-      ),
-    saltarDescanso: () => cambiar((entreno) => ({ ...entreno, descanso: null })),
-    cambiarNotas: (clave, notas) => cambiarEjercicio(clave, (e) => ({ ...e, notas })),
-    moverEjercicio: (clave, direccion) =>
-      cambiar((entreno) => {
-        const i = entreno.ejercicios.findIndex((e) => e.clave === clave);
-        const j = i + direccion;
-        if (i < 0 || j < 0 || j >= entreno.ejercicios.length) return entreno;
-        const ejercicios = [...entreno.ejercicios];
-        [ejercicios[i], ejercicios[j]] = [ejercicios[j], ejercicios[i]];
-        return { ...entreno, ejercicios };
-      }),
-    // Agrupa los ejercicios elegidos como superserie, dejándolos uno junto a otro.
-    agruparSuperserie: (claves) =>
-      cambiar((entreno) => {
-        const grupo = Math.max(0, ...entreno.ejercicios.map((e) => e.superserie ?? 0)) + 1;
-        const idx = entreno.ejercicios.findIndex((e) => e.clave === claves[0]);
-        const resto = entreno.ejercicios.filter((e) => !claves.includes(e.clave));
-        const elegidos = claves
-          .map((c) => entreno.ejercicios.find((e) => e.clave === c))
-          .filter((e): e is EjercicioEntreno => !!e)
-          .map((e) => ({ ...e, superserie: grupo }));
-        const ejercicios = [...resto.slice(0, idx), ...elegidos, ...resto.slice(idx)];
-        return { ...entreno, ejercicios };
-      }),
-    quitarDeSuperserie: (clave) =>
-      cambiar((entreno) => {
-        const ejercicio = entreno.ejercicios.find((e) => e.clave === clave);
-        const grupo = ejercicio?.superserie;
-        let ejercicios = entreno.ejercicios.map((e) => (e.clave === clave ? { ...e, superserie: null } : e));
-        // Si solo queda uno en el grupo, deja de ser superserie.
-        if (grupo && ejercicios.filter((e) => e.superserie === grupo).length === 1) {
-          ejercicios = ejercicios.map((e) => (e.superserie === grupo ? { ...e, superserie: null } : e));
-        }
-        return { ...entreno, ejercicios };
-      }),
-    // Cambia de ejercicio conservando series, notas y descanso; se reinicia el tipo de cada serie.
-    sustituirEjercicio: (clave, nuevo) =>
-      cambiarEjercicio(clave, (e) => ({
-        ...e,
-        exercise_id: nuevo.id,
-        nombre: nuevo.nombre,
-        imagen_url: nuevo.imagen_url,
-        tipo: nuevo.tipo,
-      })),
+    ...crearAcciones(cambiar),
   };
 
   return <EntrenoContext.Provider value={valor}>{children}</EntrenoContext.Provider>;

@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
-import { Boton, Tarjeta, Texto, Titulo } from '@/components/ui';
+import { ListaRutinas } from '@/components/lista-rutinas';
+import { Boton, Titulo } from '@/components/ui';
 import { useEntreno } from '@/lib/entreno';
 import { colors, spacing } from '@/lib/theme';
 
-// Entrenamiento: empezar un entreno vacío o desde una rutina.
+// Entrenamiento: empezar un entreno vacío o desde una rutina, y gestionar tus rutinas y carpetas.
 // La pantalla del entreno en curso está en app/entreno-activo.tsx.
 export default function Entreno() {
   const { entreno, cargado, empezar } = useEntreno();
@@ -20,11 +21,8 @@ export default function Entreno() {
       <Titulo>Empezar</Titulo>
       <Boton titulo={entreno ? 'Continuar entreno' : 'Entreno vacío'} onPress={abrir} />
       <Boton titulo="Ver ejercicios" variante="secundario" onPress={() => router.push('/ejercicios')} />
-      <Tarjeta>
-        <Texto>Rutinas</Texto>
-        <Texto apagado>Crea tu primera rutina para empezar desde ella.</Texto>
-        <Boton titulo="Nueva rutina" variante="secundario" onPress={() => {}} />
-      </Tarjeta>
+      <Titulo>Rutinas</Titulo>
+      <ListaRutinas />
     </ScrollView>
   );
 }

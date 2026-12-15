@@ -87,6 +87,11 @@ export default function DetalleEntreno() {
       })()}
 
       <Boton
+        titulo="Guardar como rutina"
+        variante="secundario"
+        onPress={() => router.push({ pathname: '/rutinas/editor', params: { desdeEntreno: entreno.id } })}
+      />
+      <Boton
         titulo="Borrar entreno"
         variante="peligro"
         cargando={borrando}

@@ -16,7 +16,7 @@ function nombrePorDefecto(inicio: number) {
 
 export default function Terminar() {
   const { entreno, descartar } = useEntreno();
-  const [nombre, setNombre] = useState(() => (entreno ? nombrePorDefecto(entreno.inicio) : ''));
+  const [nombre, setNombre] = useState(() => (entreno ? entreno.rutina?.nombre ?? nombrePorDefecto(entreno.inicio) : ''));
   const [notas, setNotas] = useState('');
   const [guardando, setGuardando] = useState(false);
 
@@ -30,7 +30,7 @@ export default function Terminar() {
     if (!entreno) return;
     setGuardando(true);
     try {
-      const id = await guardarEntreno(entreno, nombre.trim() || nombrePorDefecto(entreno.inicio), notas.trim());
+      const id = await guardarEntreno(entreno, nombre.trim() || entreno.rutina?.nombre || nombrePorDefecto(entreno.inicio), notas.trim());
       router.dismissAll();
       router.push({ pathname: '/resumen', params: { id } }); // pantalla de resumen con los récords
       descartar(); // ya está en la nube: se quita del móvil

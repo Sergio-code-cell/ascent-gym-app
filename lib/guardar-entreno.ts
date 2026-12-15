@@ -28,20 +28,22 @@ export async function guardarEntreno(entreno: EntrenoActivo, nombre: string, not
   const previos = await cargarMarcas(usuario, idsConPeso);
   const records = calcularRecords(paraRecords, previos);
 
-  const { data: creado, error } = await supabase
-    .from('workouts')
-    .insert({
-      owner_id: usuario,
-      nombre,
-      notas: notas || null,
-      inicio: new Date(entreno.inicio).toISOString(),
-      fin: new Date(Math.max(Date.now(), entreno.inicio)).toISOString(),
-      volumen_total: resumen(entreno).volumen,
-      num_records: records.totalPr + records.totalRec,
-    })
-    .select('id')
-    .single();
-  if (error) throw error;
+  const datosEntreno = {
+    owner_id: usuario,
+    nombre,
+    notas: notas || null,
+    inicio: new Date(entreno.inicio).toISOString(),
+    fin: new Date(Math.max(Date.now(), entreno.inicio)).toISOString(),
+    volumen_total: resumen(entreno).volumen,
+    num_records: records.totalPr + records.totalRec,
+  };
+  const insertar = (routine_id: string | null) =>
+    supabase.from('workouts').insert({ ...datosEntreno, routine_id }).select('id').single();
+
+  let { data: creado, error } = await insertar(entreno.rutina?.id ?? null);
+  // 23503: la rutina se borró mientras entrenabas. El entreno se guarda igual, sin enlace a ella.
+  if (error?.code === '23503' && entreno.rutina) ({ data: creado, error } = await insertar(null));
+  if (error || !creado) throw error ?? new Error('No se pudo guardar el entreno.');
 
   try {
     const filas = await supabase

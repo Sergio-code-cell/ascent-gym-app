@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
 import { CifrasEntreno } from '@/components/cifras-entreno';
+import { ListaRutinas } from '@/components/lista-rutinas';
 import { Boton, Tarjeta, Texto } from '@/components/ui';
 import { mayuscula } from '@/lib/ejercicios';
 import { fecha, listarEntrenos, type EntrenoGuardado } from '@/lib/historial';
@@ -87,10 +88,7 @@ export default function Inicio() {
           <Image source={require('@/assets/logo-horizontal.png')} style={s.logo} contentFit="contain" />
           <BarraMiniEntreno />
           <Text style={s.seccion}>Rutinas</Text>
-          <Tarjeta estilo={s.vacio}>
-            <Ionicons name="folder-open-outline" size={28} color={colors.textMuted} />
-            <Texto apagado>Aún no tienes carpetas ni rutinas.</Texto>
-          </Tarjeta>
+          <ListaRutinas />
           <Text style={s.seccion}>Tus entrenamientos</Text>
           {error && (
             <Tarjeta>

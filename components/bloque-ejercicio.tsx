@@ -59,7 +59,8 @@ function FilaSerie({
   descanso: number;
   anterior?: SerieGuardada;
 }) {
-  const { cambiarSerie, quitarSerie, empezarDescanso } = useEntreno();
+  const { cambiarSerie, quitarSerie, empezarDescanso, destino } = useEntreno();
+  const esRutina = destino === 'rutina';
   const especial = serie.tipo !== 'normal' ? TIPOS[serie.tipo] : null;
 
   function marcar() {
@@ -81,9 +82,11 @@ function FilaSerie({
       >
         <Text style={[s.numeroTexto, especial && { color: especial.color }]}>{especial ? especial.letra : numero}</Text>
       </Pressable>
-      <Text style={s.anterior} numberOfLines={1}>
-        {textoCorto(anterior)}
-      </Text>
+      {!esRutina && (
+        <Text style={s.anterior} numberOfLines={1}>
+          {textoCorto(anterior)}
+        </Text>
+      )}
       {tipo === 'peso_reps' && (
         <TextInput
           value={serie.peso}
@@ -136,13 +139,15 @@ function FilaSerie({
           style={s.campo}
         />
       )}
-      <Pressable onPress={marcar} accessibilityLabel={`Marcar serie ${numero}`} style={s.check}>
-        <Ionicons
-          name={serie.hecha ? 'checkmark-circle' : 'checkmark-circle-outline'}
-          size={30}
-          color={serie.hecha ? colors.rec : colors.textMuted}
-        />
-      </Pressable>
+      {!esRutina && (
+        <Pressable onPress={marcar} accessibilityLabel={`Marcar serie ${numero}`} style={s.check}>
+          <Ionicons
+            name={serie.hecha ? 'checkmark-circle' : 'checkmark-circle-outline'}
+            size={30}
+            color={serie.hecha ? colors.rec : colors.textMuted}
+          />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -168,12 +173,14 @@ export function BloqueEjercicio({
   puedeSubir,
   puedeBajar,
 }: Props) {
-  const { anadirSerie, quitarEjercicio, cambiarDescanso, cambiarNotas, moverEjercicio, quitarDeSuperserie } =
+  const { anadirSerie, quitarEjercicio, cambiarDescanso, cambiarNotas, moverEjercicio, quitarDeSuperserie, destino } =
     useEntreno();
+  const esRutina = destino === 'rutina'; // editando una rutina: sin "Anterior" ni series hechas
   const descanso = ejercicio.descanso ?? DESCANSO_POR_DEFECTO;
   const [anterior, setAnterior] = useState<SerieGuardada[]>([]);
 
   useEffect(() => {
+    if (esRutina) return;
     let activo = true;
     anteriorDe(ejercicio.exercise_id).then((series) => {
       if (activo) setAnterior(series);
@@ -181,7 +188,7 @@ export function BloqueEjercicio({
     return () => {
       activo = false;
     };
-  }, [ejercicio.exercise_id]);
+  }, [ejercicio.exercise_id, esRutina]);
   const [notasAbiertas, setNotasAbiertas] = useState(!!ejercicio.notas);
 
   return (
@@ -239,7 +246,7 @@ export function BloqueEjercicio({
                 />
               </Pressable>
               <Pressable
-                onPress={() => router.push({ pathname: '/ejercicios/selector', params: { sustituir: ejercicio.clave } })}
+                onPress={() => router.push({ pathname: '/ejercicios/selector', params: esRutina ? { sustituir: ejercicio.clave, destino: 'rutina' } : { sustituir: ejercicio.clave } })}
                 hitSlop={8}
                 accessibilityLabel="Sustituir ejercicio"
               >
@@ -294,7 +301,7 @@ export function BloqueEjercicio({
 
           <View style={s.fila}>
             <Text style={[s.columna, s.numero]}>Serie</Text>
-            <Text style={[s.columna, s.anterior]}>Anterior</Text>
+            {!esRutina && <Text style={[s.columna, s.anterior]}>Anterior</Text>}
             {ejercicio.tipo === 'peso_reps' && <Text style={[s.columna, s.encabezado]}>Kg</Text>}
             {ejercicio.tipo === 'distancia_tiempo' && <Text style={[s.columna, s.encabezado]}>Metros</Text>}
             {(ejercicio.tipo === 'peso_reps' || ejercicio.tipo === 'reps') && (
@@ -303,7 +310,7 @@ export function BloqueEjercicio({
             {(ejercicio.tipo === 'tiempo' || ejercicio.tipo === 'distancia_tiempo') && (
               <Text style={[s.columna, s.encabezado]}>Segundos</Text>
             )}
-            <View style={s.check} />
+            {!esRutina && <View style={s.check} />}
           </View>
 
           {ejercicio.series.map((serie, i) => (
