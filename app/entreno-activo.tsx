@@ -4,6 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { BarraDescanso } from '@/components/barra-descanso';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
 import { Boton, Texto } from '@/components/ui';
+import { WidgetSpotify } from '@/components/widget-spotify';
 import { avisar, confirmar } from '@/lib/avisos';
 import { resumen, useEntreno } from '@/lib/entreno';
 import { colors, radius, spacing } from '@/lib/theme';
@@ -98,6 +99,8 @@ export default function EntrenoEnCurso() {
           <Text style={s.valor}>{series}</Text>
         </Dato>
       </View>
+
+      <WidgetSpotify />
 
       <ScrollView contentContainerStyle={s.contenido} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {entreno.ejercicios.length === 0 && <Texto apagado>Añade un ejercicio para empezar.</Texto>}

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AjustesProgresion } from '@/components/ajustes-progresion';
+import { AjustesSpotify } from '@/components/ajustes-spotify';
 import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
 import { PanelEstadisticas } from '@/components/panel-estadisticas';
 import { TarjetaCuerpo } from '@/components/tarjeta-cuerpo';
@@ -68,6 +69,7 @@ export default function PerfilPantalla() {
       </View>
 
       <AjustesProgresion />
+      <AjustesSpotify />
 
       <Boton titulo="Cerrar sesión" variante="peligro" onPress={() => supabase.auth.signOut()} />
     </ScrollView>
