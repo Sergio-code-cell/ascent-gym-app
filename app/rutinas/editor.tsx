@@ -14,6 +14,7 @@ import { BloqueEjercicio } from '@/components/bloque-ejercicio';
 import { Boton, Campo, Texto } from '@/components/ui';
 import { avisar } from '@/lib/avisos';
 import { abrirBorrador, accionesBorrador, cambiarDatosBorrador, useBorrador } from '@/lib/borrador-rutina';
+import { DIAS_SEMANA } from '@/lib/dias-rutina';
 import { EntrenoContext, type Contexto } from '@/lib/entreno';
 import { obtenerEntreno } from '@/lib/historial';
 import { guardadoAEjercicios, rutinaAEjercicios } from '@/lib/rutinas-conv';
@@ -55,6 +56,7 @@ export default function EditorRutina() {
               nombre: r.nombre,
               notas: r.notas ?? '',
               carpeta: r.folder_id,
+              dia: r.dia_semana,
               ejercicios: rutinaAEjercicios(r),
             });
         } else if (desdeEntreno) {
@@ -122,6 +124,7 @@ export default function EditorRutina() {
         nombre,
         notas: borrador.notas,
         carpeta: borrador.carpeta,
+        dia: borrador.dia,
         ejercicios,
       });
       router.back();
@@ -171,6 +174,27 @@ export default function EditorRutina() {
               </ScrollView>
             </View>
           )}
+
+          <View style={{ gap: spacing.xs }}>
+            <Text style={s.etiqueta}>Día de la semana (opcional)</Text>
+            <View style={s.chipsDias}>
+              {[{ valor: null as number | null, corto: 'Ninguno' }, ...DIAS_SEMANA].map((d) => {
+                const activo = borrador.dia === d.valor;
+                return (
+                  <Pressable
+                    key={d.valor ?? 'ninguno'}
+                    onPress={() => cambiarDatosBorrador({ dia: d.valor })}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: activo }}
+                    style={[s.chip, activo && s.chipActivo]}
+                  >
+                    <Text style={[s.chipTexto, activo && { color: colors.bg }]}>{d.corto}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={s.ayuda}>En Inicio, la rutina de hoy sale la primera de su carpeta.</Text>
+          </View>
 
           {ejercicios.length === 0 && <Texto apagado>Añade los ejercicios de la rutina.</Texto>}
           {ejercicios.map((e, i) => (
@@ -241,6 +265,8 @@ const s = StyleSheet.create({
   notas: { height: 80, paddingTop: spacing.md, textAlignVertical: 'top' },
   etiqueta: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   chips: { gap: spacing.sm },
+  chipsDias: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  ayuda: { color: colors.textMuted, fontSize: 13 },
   chip: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,

@@ -22,7 +22,7 @@ export default function Entreno() {
       <Boton titulo={entreno ? 'Continuar entreno' : 'Entreno vacío'} onPress={abrir} />
       <Boton titulo="Ver ejercicios" variante="secundario" onPress={() => router.push('/ejercicios')} />
       <Titulo>Rutinas</Titulo>
-      <ListaRutinas />
+      <ListaRutinas modo="gestion" />
     </ScrollView>
   );
 }

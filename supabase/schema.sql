@@ -84,6 +84,7 @@ create table routines (
   nombre      text not null,
   notas       text,
   orden       int  not null default 0,
+  dia_semana  smallint check (dia_semana between 1 and 7), -- 1 = lunes ... 7 = domingo
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );

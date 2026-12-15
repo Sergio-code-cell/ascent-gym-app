@@ -1,9 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Boton, Campo, Tarjeta, Texto } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
+import { diaDeLaSemana, nombreDia, ordenarParaInicio } from '@/lib/dias-rutina';
 import { mayuscula } from '@/lib/ejercicios';
 import { useEntreno } from '@/lib/entreno';
 import { resumenEjercicios, rutinaAEjercicios, type RutinaDB } from '@/lib/rutinas-conv';
@@ -27,6 +39,7 @@ type Panel =
   | { tipo: 'nombre'; titulo: string; inicial: string; aceptar: (nombre: string) => void };
 
 const MAX_EJERCICIOS_VISIBLES = 5;
+const MAX_LINEAS_CARRUSEL = 4; // en el carrusel de Inicio las tarjetas son más compactas
 
 function FormularioNombre({
   titulo,
@@ -56,8 +69,16 @@ function FormularioNombre({
   );
 }
 
-// Tus carpetas y rutinas: crear, editar, ordenar y empezar un entreno desde una rutina.
-export function ListaRutinas() {
+// Tus carpetas y rutinas. Se usa en dos pantallas:
+//   modo "gestion" (Entrenamiento): crear rutinas y carpetas, ordenar, duplicar... Las tarjetas van una debajo de otra.
+//   modo "inicio" (Inicio): solo para empezar una rutina. No se crea nada, las tarjetas de cada carpeta se
+//   deslizan en horizontal y la rutina asignada al día de hoy sale la primera de su carpeta.
+// En modo "inicio" se da por hecho que la pantalla tiene un margen de spacing.lg a cada lado.
+export function ListaRutinas({ modo = 'gestion' }: { modo?: 'inicio' | 'gestion' }) {
+  const enInicio = modo === 'inicio';
+  const diaHoy = diaDeLaSemana(new Date());
+  const { width: anchoPantalla } = useWindowDimensions();
+  const anchoTarjeta = Math.min(300, Math.round(anchoPantalla * 0.78)); // se ve un trozo de la siguiente
   const { entreno, cargado, empezarDesde } = useEntreno();
   const [datos, setDatos] = useState<{ carpetas: Carpeta[]; rutinas: RutinaDB[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -140,13 +161,14 @@ export function ListaRutinas() {
     const destinos = [{ id: null as string | null, nombre: 'Sin carpeta' }, ...carpetas].filter(
       (c) => c.id !== r.folder_id
     );
-    const opciones: Opcion[] = [
-      { texto: 'Editar', accion: () => router.push({ pathname: '/rutinas/editor', params: { id: r.id } }) },
-      {
+    const opciones: Opcion[] = [{ texto: 'Editar', accion: () => router.push({ pathname: '/rutinas/editor', params: { id: r.id } }) }];
+    // En Inicio no se crean rutinas (ni copias), y el orden se cambia en Entrenamiento (aquí la de hoy sale antes).
+    if (!enInicio) {
+      opciones.push({
         texto: 'Duplicar',
         accion: () => ejecutar(() => duplicarRutina(r, rutinaAEjercicios(r)), 'No se pudo duplicar la rutina'),
-      },
-    ];
+      });
+    }
     if (destinos.length > 0) {
       opciones.push({
         texto: 'Mover a otra carpeta',
@@ -161,8 +183,8 @@ export function ListaRutinas() {
           }),
       });
     }
-    if (i > 0) opciones.push({ texto: 'Subir', accion: () => reordenarRutinas(hermanas, i, -1) });
-    if (i >= 0 && i < hermanas.length - 1) opciones.push({ texto: 'Bajar', accion: () => reordenarRutinas(hermanas, i, 1) });
+    if (!enInicio && i > 0) opciones.push({ texto: 'Subir', accion: () => reordenarRutinas(hermanas, i, -1) });
+    if (!enInicio && i >= 0 && i < hermanas.length - 1) opciones.push({ texto: 'Bajar', accion: () => reordenarRutinas(hermanas, i, 1) });
     opciones.push({
       texto: 'Borrar',
       peligro: true,
@@ -182,8 +204,11 @@ export function ListaRutinas() {
       const nueva = mover(carpetas, i, direccion);
       if (nueva) ejecutar(() => guardarOrden('routine_folders', nueva.map((x) => x.id)), 'No se pudo cambiar el orden');
     };
-    const opciones: Opcion[] = [
-      { texto: 'Nueva rutina aquí', accion: () => router.push({ pathname: '/rutinas/editor', params: { carpeta: c.id } }) },
+    const opciones: Opcion[] = [];
+    if (!enInicio) {
+      opciones.push({ texto: 'Nueva rutina aquí', accion: () => router.push({ pathname: '/rutinas/editor', params: { carpeta: c.id } }) });
+    }
+    opciones.push(
       {
         texto: 'Renombrar',
         accion: () =>
@@ -196,8 +221,8 @@ export function ListaRutinas() {
               ejecutar(() => renombrarCarpeta(c.id, nombre), 'No se pudo renombrar la carpeta');
             },
           }),
-      },
-    ];
+      }
+    );
     if (i > 0) opciones.push({ texto: 'Subir', accion: () => reordenar(-1) });
     if (i < carpetas.length - 1) opciones.push({ texto: 'Bajar', accion: () => reordenar(1) });
     opciones.push({
@@ -227,27 +252,56 @@ export function ListaRutinas() {
   }
 
   // Es una función (no un componente) para que las tarjetas no se vuelvan a crear en cada cambio.
-  function tarjetaRutina(r: RutinaDB) {
+  // "ancho" solo se pasa en el carrusel de Inicio.
+  function tarjetaRutina(r: RutinaDB, ancho?: number) {
     const ejercicios = resumenEjercicios(r);
-    const resto = ejercicios.length - MAX_EJERCICIOS_VISIBLES;
+    const maxLineas = ancho ? MAX_LINEAS_CARRUSEL : MAX_EJERCICIOS_VISIBLES;
+    const resto = ejercicios.length - maxLineas;
+    const dia = nombreDia(r.dia_semana);
+    const esHoy = r.dia_semana === diaHoy;
     return (
-      <Tarjeta key={r.id}>
-        <View style={s.cabeceraRutina}>
-          <Text style={s.nombreRutina} numberOfLines={2}>
-            {r.nombre}
-          </Text>
-          <Pressable onPress={() => abrirMenuRutina(r)} hitSlop={10} accessibilityLabel={`Opciones de ${r.nombre}`}>
-            <Ionicons name="ellipsis-horizontal" size={22} color={colors.textMuted} />
-          </Pressable>
+      <Tarjeta key={r.id} estilo={ancho ? { width: ancho } : undefined}>
+        <View style={s.cuerpoRutina}>
+          <View style={s.cabeceraRutina}>
+            <Text style={s.nombreRutina} numberOfLines={2}>
+              {r.nombre}
+            </Text>
+            <Pressable onPress={() => abrirMenuRutina(r)} hitSlop={10} accessibilityLabel={`Opciones de ${r.nombre}`}>
+              <Ionicons name="ellipsis-horizontal" size={22} color={colors.textMuted} />
+            </Pressable>
+          </View>
+          {dia && (
+            <View style={[s.chipDia, esHoy && s.chipDiaHoy]}>
+              <Text style={[s.chipDiaTexto, esHoy && { color: colors.bg }]}>{esHoy ? `Hoy · ${dia}` : dia}</Text>
+            </View>
+          )}
+          {ejercicios.slice(0, maxLineas).map((e) => (
+            <Text key={e.id} style={s.linea} numberOfLines={1}>
+              {e.series} × {mayuscula(e.nombre)}
+            </Text>
+          ))}
+          {resto > 0 && <Texto apagado>{resto === 1 ? 'Y 1 ejercicio más' : `Y ${resto} ejercicios más`}</Texto>}
         </View>
-        {ejercicios.slice(0, MAX_EJERCICIOS_VISIBLES).map((e) => (
-          <Text key={e.id} style={s.linea} numberOfLines={1}>
-            {e.series} × {mayuscula(e.nombre)}
-          </Text>
-        ))}
-        {resto > 0 && <Texto apagado>{resto === 1 ? 'Y 1 ejercicio más' : `Y ${resto} ejercicios más`}</Texto>}
         <Boton titulo="Empezar rutina" onPress={() => empezar(r)} />
       </Tarjeta>
+    );
+  }
+
+  // Las rutinas de una carpeta: en Inicio, en una fila que se desliza (la de hoy primero); en Entrenamiento, una debajo de otra.
+  function listaDeTarjetas(lista: RutinaDB[]) {
+    if (!enInicio) return lista.map((r) => tarjetaRutina(r));
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={s.carruselFuera}
+        contentContainerStyle={s.carrusel}
+        snapToInterval={anchoTarjeta + spacing.md}
+        snapToAlignment="start"
+        decelerationRate="fast"
+      >
+        {ordenarParaInicio(lista, diaHoy).map((r) => tarjetaRutina(r, anchoTarjeta))}
+      </ScrollView>
     );
   }
 
@@ -256,20 +310,24 @@ export function ListaRutinas() {
 
   return (
     <View style={{ gap: spacing.md }}>
-      <View style={s.botones}>
-        <Boton
-          titulo="Nueva rutina"
-          variante="secundario"
-          estilo={s.botonMitad}
-          onPress={() => router.push({ pathname: '/rutinas/editor' })}
-        />
-        <Boton titulo="Nueva carpeta" variante="secundario" estilo={s.botonMitad} onPress={nuevaCarpeta} />
-      </View>
+      {!enInicio && (
+        <View style={s.botones}>
+          <Boton
+            titulo="Nueva rutina"
+            variante="secundario"
+            estilo={s.botonMitad}
+            onPress={() => router.push({ pathname: '/rutinas/editor' })}
+          />
+          <Boton titulo="Nueva carpeta" variante="secundario" estilo={s.botonMitad} onPress={nuevaCarpeta} />
+        </View>
+      )}
 
       {!hayAlgo && (
         <Tarjeta estilo={s.vacio}>
           <Ionicons name="folder-open-outline" size={28} color={colors.textMuted} />
-          <Texto apagado>Aún no tienes carpetas ni rutinas.</Texto>
+          <Texto apagado>
+            {enInicio ? 'Aún no tienes rutinas. Créalas en la pestaña Entrenamiento.' : 'Aún no tienes carpetas ni rutinas.'}
+          </Texto>
         </Tarjeta>
       )}
 
@@ -295,7 +353,7 @@ export function ListaRutinas() {
               </Pressable>
             </View>
             {abierta && suyas.length === 0 && <Texto apagado>Carpeta vacía.</Texto>}
-            {abierta && suyas.map(tarjetaRutina)}
+            {abierta && suyas.length > 0 && listaDeTarjetas(suyas)}
           </View>
         );
       })}
@@ -303,7 +361,7 @@ export function ListaRutinas() {
       {sinCarpeta.length > 0 && (
         <View style={{ gap: spacing.sm }}>
           {carpetas.length > 0 && <Text style={s.nombreCarpeta}>Sin carpeta</Text>}
-          {sinCarpeta.map(tarjetaRutina)}
+          {listaDeTarjetas(sinCarpeta)}
         </View>
       )}
 
@@ -347,6 +405,20 @@ const s = StyleSheet.create({
   carpetaTitulo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
   nombreCarpeta: { flexShrink: 1, color: colors.text, fontSize: 17, fontWeight: '800' },
   contador: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  cuerpoRutina: { flexGrow: 1, gap: spacing.sm }, // en el carrusel todas las tarjetas miden lo mismo y el botón queda abajo
+  carruselFuera: { marginHorizontal: -spacing.lg }, // el carrusel llega hasta los bordes de la pantalla
+  carrusel: { paddingHorizontal: spacing.lg, gap: spacing.md },
+  chipDia: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipDiaHoy: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipDiaTexto: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   cabeceraRutina: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   nombreRutina: { flex: 1, color: colors.text, fontSize: 17, fontWeight: '800' },
   linea: { color: colors.textMuted, fontSize: 14 },

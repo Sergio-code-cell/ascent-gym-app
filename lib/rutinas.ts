@@ -5,7 +5,7 @@ import { supabase } from './supabase';
 export type Carpeta = { id: string; nombre: string; orden: number };
 
 const CAMPOS_RUTINA =
-  'id, nombre, notas, folder_id, orden, routine_exercises(id, orden, exercise_id, descanso_segundos, notas, superserie, exercises(nombre, imagen_url, tipo), routine_sets(orden, tipo_serie, reps_objetivo, peso_objetivo))';
+  'id, nombre, notas, folder_id, orden, dia_semana, routine_exercises(id, orden, exercise_id, descanso_segundos, notas, superserie, exercises(nombre, imagen_url, tipo), routine_sets(orden, tipo_serie, reps_objetivo, peso_objetivo))';
 
 async function usuarioActual() {
   const usuario = (await supabase.auth.getSession()).data.session?.user.id;
@@ -54,6 +54,7 @@ export type DatosRutina = {
   nombre: string;
   notas: string;
   carpeta: string | null;
+  dia: number | null; // día de la semana (1 = lunes ... 7 = domingo) o null
   ejercicios: EjercicioEntreno[];
 };
 
@@ -63,7 +64,7 @@ export type DatosRutina = {
 export async function guardarRutina(datos: DatosRutina) {
   const usuario = await usuarioActual();
   const filas = ejerciciosAFilas(datos.ejercicios);
-  const campos = { nombre: datos.nombre, notas: datos.notas.trim() || null, folder_id: datos.carpeta };
+  const campos = { nombre: datos.nombre, notas: datos.notas.trim() || null, folder_id: datos.carpeta, dia_semana: datos.dia };
 
   let id = datos.id;
   let antiguos: string[] = [];
@@ -134,6 +135,7 @@ export async function duplicarRutina(rutina: RutinaDB, ejercicios: EjercicioEntr
     nombre: `${rutina.nombre} (copia)`.slice(0, 60),
     notas: rutina.notas ?? '',
     carpeta: rutina.folder_id,
+    dia: null, // la copia no compite por el mismo día; se le pone el que se quiera al editarla
     ejercicios,
   });
 }

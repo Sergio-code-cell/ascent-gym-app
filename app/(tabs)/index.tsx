@@ -12,7 +12,7 @@ import { colors, spacing } from '@/lib/theme';
 
 const PAGINA = 20;
 
-// Inicio: las carpetas de rutinas (más adelante) y el feed de tus entrenos.
+// Inicio: tus rutinas (para empezarlas; se crean en Entrenamiento) y el feed de tus entrenos.
 export default function Inicio() {
   const [entrenos, setEntrenos] = useState<EntrenoGuardado[]>([]);
   const [limite, setLimite] = useState(PAGINA);
@@ -62,7 +62,7 @@ export default function Inicio() {
           <Image source={require('@/assets/logo-horizontal.png')} style={s.logo} contentFit="contain" />
           <BarraMiniEntreno />
           <Text style={s.seccion}>Rutinas</Text>
-          <ListaRutinas />
+          <ListaRutinas modo="inicio" />
           <Text style={s.seccion}>Tus entrenamientos</Text>
           {error && (
             <Tarjeta>
