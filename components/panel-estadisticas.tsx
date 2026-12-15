@@ -227,7 +227,7 @@ export function VistaEstadisticas({
 }
 
 // Las estadísticas del perfil: carga los entrenos del periodo elegido y del anterior (para comparar).
-export function PanelEstadisticas() {
+export function PanelEstadisticas({ amigo }: { amigo?: string }) {
   const [periodo, setPeriodo] = useState<Periodo>('semana');
   const [desplazamiento, setDesplazamiento] = useState(0);
   const [datos, setDatos] = useState<DatosPeriodo | null>(null);
@@ -242,13 +242,13 @@ export function PanelEstadisticas() {
       const ahora = new Date();
       const rango = rangoPeriodo(periodo, ahora, desplazamiento);
       const previo = rangoPeriodo(periodo, ahora, desplazamiento - 1);
-      const todos = await cargarEntrenosEst(previo.desde, rango.hasta);
+      const todos = await cargarEntrenosEst(previo.desde, rango.hasta, amigo);
       if (numero !== peticion.current) return; // ya se pidió otro periodo
       setDatos({ clave: `${periodo}:${desplazamiento}`, actual: enRango(todos, rango), anterior: enRango(todos, previo) });
     } catch (e: any) {
       if (numero === peticion.current) setError(mensajeError(e));
     }
-  }, [periodo, desplazamiento]);
+  }, [periodo, desplazamiento, amigo]);
 
   // Se actualiza cada vez que se vuelve a esta pestaña.
   useFocusEffect(

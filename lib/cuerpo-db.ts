@@ -7,7 +7,7 @@ const COLUMNAS = ['id', 'fecha', 'notas', ...CAMPOS.map((c) => c.clave)].join(',
 // Los números llegan a veces como texto ("72.50").
 const numero = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
-function aRegistro(fila: any): Registro {
+export function aRegistro(fila: any): Registro {
   const r: any = { id: fila.id, fecha: fila.fecha, notas: fila.notas ?? null };
   for (const c of CAMPOS) r[c.clave] = numero(fila[c.clave]);
   return r;

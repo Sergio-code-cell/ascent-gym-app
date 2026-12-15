@@ -37,13 +37,16 @@ export function VistaCuerpo({
   onReintentar,
   onNuevo,
   onAbrir,
+  nombreAmigo,
 }: {
   registros: Registro[] | null; // null = cargando
   error: string | null;
   hoy: Date;
   onReintentar: () => void;
-  onNuevo: () => void;
-  onAbrir: (id: string) => void;
+  // Sin onNuevo ni onAbrir la pantalla es de solo lectura: así se ve el cuerpo de un amigo ("nombreAmigo").
+  onNuevo?: () => void;
+  onAbrir?: (id: string) => void;
+  nombreAmigo?: string;
 }) {
   const [metrica, setMetrica] = useState<ClaveCampo>('peso_kg');
   const [opcion, setOpcion] = useState<OpcionRango>('3m');
@@ -67,7 +70,7 @@ export function VistaCuerpo({
   if (error) {
     return (
       <View style={s.centrado}>
-        <Texto>No se pudieron cargar tus registros.</Texto>
+        <Texto>{nombreAmigo ? 'No se pudieron cargar los registros.' : 'No se pudieron cargar tus registros.'}</Texto>
         <Texto apagado>{error}</Texto>
         <Boton titulo="Reintentar" variante="secundario" onPress={onReintentar} />
       </View>
@@ -85,9 +88,13 @@ export function VistaCuerpo({
     return (
       <View style={s.centrado}>
         <Ionicons name="body-outline" size={48} color={colors.textMuted} />
-        <Text style={s.vacioTitulo}>Aún no tienes registros</Text>
-        <Text style={s.vacioTexto}>Apunta tu peso y tus medidas para ver cómo cambian con el tiempo.</Text>
-        <Boton titulo="Añadir primer registro" onPress={onNuevo} estilo={{ alignSelf: 'stretch' }} />
+        <Text style={s.vacioTitulo}>{nombreAmigo ? 'Aún no hay registros' : 'Aún no tienes registros'}</Text>
+        <Text style={s.vacioTexto}>
+          {nombreAmigo
+            ? `${nombreAmigo} todavía no ha apuntado su peso ni sus medidas.`
+            : 'Apunta tu peso y tus medidas para ver cómo cambian con el tiempo.'}
+        </Text>
+        {onNuevo && <Boton titulo="Añadir primer registro" onPress={onNuevo} estilo={{ alignSelf: 'stretch' }} />}
       </View>
     );
   }
@@ -97,7 +104,7 @@ export function VistaCuerpo({
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.contenido}>
-      <Boton titulo="Añadir registro" onPress={onNuevo} />
+      {onNuevo && <Boton titulo="Añadir registro" onPress={onNuevo} />}
 
       <Tarjeta>
         <Text style={s.titulo}>Evolución</Text>
@@ -146,7 +153,9 @@ export function VistaCuerpo({
             <Texto apagado>
               {hayDatos
                 ? `No hay datos de ${minuscula(campo.etiqueta)} en este rango.`
-                : `Todavía no has apuntado ${minuscula(campo.etiqueta)}.`}
+                : nombreAmigo
+                  ? `Todavía no hay datos de ${minuscula(campo.etiqueta)}.`
+                  : `Todavía no has apuntado ${minuscula(campo.etiqueta)}.`}
             </Texto>
           </View>
         )}
@@ -154,7 +163,7 @@ export function VistaCuerpo({
 
       <Tarjeta>
         <Text style={s.titulo}>Medidas actuales</Text>
-        <Text style={s.nota}>Lo último que has apuntado de cada medida. Toca una para ver su gráfica.</Text>
+        <Text style={s.nota}>{nombreAmigo ? 'Lo último que ha apuntado de cada medida.' : 'Lo último que has apuntado de cada medida.'} Toca una para ver su gráfica.</Text>
         {medidasActuales.map((c) => (
           <Pressable
             key={c.clave}
@@ -177,13 +186,13 @@ export function VistaCuerpo({
         {ordenados.slice(0, mostrados).map((r) => {
           const medidas = contarMedidas(r);
           return (
-            <Pressable key={r.id} onPress={() => onAbrir(r.id)} accessibilityRole="button" style={s.fila}>
+            <Pressable key={r.id} onPress={onAbrir ? () => onAbrir(r.id) : undefined} disabled={!onAbrir} accessibilityRole={onAbrir ? 'button' : undefined} style={s.fila}>
               <View style={{ flex: 1 }}>
                 <Text style={s.filaTitulo}>{fechaLarga(r.fecha)}</Text>
                 <Text style={s.nota}>{medidas === 0 ? 'Solo peso' : medidas === 1 ? '1 medida' : `${medidas} medidas`}</Text>
               </View>
               <Text style={s.filaValor}>{r.peso_kg != null ? valorTexto(r.peso_kg, campoDe('peso_kg')) : 'Sin peso'}</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              {onAbrir && <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
             </Pressable>
           );
         })}

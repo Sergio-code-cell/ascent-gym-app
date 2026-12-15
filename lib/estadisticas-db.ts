@@ -6,10 +6,45 @@ const POR_PAGINA = 1000; // Supabase devuelve como mucho 1.000 filas de golpe
 // Supabase a veces devuelve un registro enlazado como objeto y otras como lista de uno.
 const uno = <T>(valor: T | T[] | null | undefined): T | null => (Array.isArray(valor) ? valor[0] ?? null : valor ?? null);
 
+// Convierte un entreno tal como llega de la base de datos en lo que usan las estadísticas.
+function aEntrenoEst(w: any): EntrenoEst {
+  return {
+    id: w.id,
+    inicio: w.inicio,
+    fin: w.fin,
+    num_records: w.num_records ?? 0,
+    ejercicios: (w.workout_exercises as any[]).map((e) => {
+      const ejercicio = uno<any>(e.exercises);
+      return {
+        musculo: ejercicio?.musculo_principal ?? null,
+        secundarios: (ejercicio?.musculos_secundarios as string[] | null) ?? [],
+        tipo: ejercicio?.tipo ?? 'peso_reps',
+        series: (e.workout_sets as any[]).map((s) => ({
+          peso_kg: s.peso_kg == null ? null : Number(s.peso_kg),
+          reps: s.reps,
+          tipo_serie: s.tipo_serie,
+          completada: !!s.completada,
+        })),
+      };
+    }),
+  };
+}
+
 // Tus entrenos terminados que empezaron entre "desde" (incluido) y "hasta" (no incluido),
 // con las series de cada ejercicio y los músculos del ejercicio (principal y secundarios).
 // No hace falta filtrar por usuario: la base de datos solo deja ver los tuyos.
-export async function cargarEntrenosEst(desde: Date, hasta: Date): Promise<EntrenoEst[]> {
+// Con "amigo", lo mismo pero de un amigo (si te deja ver sus estadísticas): llega por una función de la base de datos.
+export async function cargarEntrenosEst(desde: Date, hasta: Date, amigo?: string): Promise<EntrenoEst[]> {
+  if (amigo) {
+    const { data, error } = await supabase.rpc('amigo_estadisticas', {
+      p_amigo: amigo,
+      p_desde: desde.toISOString(),
+      p_hasta: hasta.toISOString(),
+    });
+    if (error) throw error;
+    return (data as any[]).map(aEntrenoEst);
+  }
+
   const entrenos: EntrenoEst[] = [];
   for (let primero = 0; ; primero += POR_PAGINA) {
     const { data, error } = await supabase
@@ -25,35 +60,19 @@ export async function cargarEntrenosEst(desde: Date, hasta: Date): Promise<Entre
       .range(primero, primero + POR_PAGINA - 1);
     if (error) throw error;
 
-    for (const w of data as any[]) {
-      entrenos.push({
-        id: w.id,
-        inicio: w.inicio,
-        fin: w.fin,
-        num_records: w.num_records ?? 0,
-        ejercicios: (w.workout_exercises as any[]).map((e) => {
-          const ejercicio = uno<any>(e.exercises);
-          return {
-            musculo: ejercicio?.musculo_principal ?? null,
-            secundarios: (ejercicio?.musculos_secundarios as string[] | null) ?? [],
-            tipo: ejercicio?.tipo ?? 'peso_reps',
-            series: (e.workout_sets as any[]).map((s) => ({
-              peso_kg: s.peso_kg == null ? null : Number(s.peso_kg),
-              reps: s.reps,
-              tipo_serie: s.tipo_serie,
-              completada: !!s.completada,
-            })),
-          };
-        }),
-      });
-    }
+    entrenos.push(...(data as any[]).map(aEntrenoEst));
     if (data.length < POR_PAGINA) break;
   }
   return entrenos;
 }
 
 // Cuándo empezó tu primer entreno terminado (para el rango "Todo"). null si aún no tienes ninguno.
-export async function primerEntreno(): Promise<Date | null> {
+export async function primerEntreno(amigo?: string): Promise<Date | null> {
+  if (amigo) {
+    const { data, error } = await supabase.rpc('amigo_primer_entreno', { p_amigo: amigo });
+    if (error) throw error;
+    return data ? new Date(data as string) : null;
+  }
   const { data, error } = await supabase.from('workouts').select('inicio').not('fin', 'is', null).order('inicio').limit(1);
   if (error) throw error;
   return data && data.length > 0 ? new Date(data[0].inicio) : null;

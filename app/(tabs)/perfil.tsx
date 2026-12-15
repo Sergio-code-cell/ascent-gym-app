@@ -49,6 +49,15 @@ export default function PerfilPantalla() {
         </Pressable>
       </View>
 
+      <Pressable onPress={() => router.push('/amigos')} style={s.enlace} accessibilityRole="button">
+        <Ionicons name="people-outline" size={22} color={colors.accent} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.enlaceTitulo}>Amigos</Text>
+          <Text style={s.enlaceTexto}>Busca gente, responde solicitudes y mira sus entrenos</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+      </Pressable>
+
       <TarjetaCuerpo />
 
       <PanelEstadisticas />

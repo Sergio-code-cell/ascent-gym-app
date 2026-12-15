@@ -1,9 +1,11 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Avatar } from '@/components/avatar';
 import { CifrasEntreno } from '@/components/cifras-entreno';
 import { Medalla } from '@/components/medalla';
 import { Tarjeta, Texto } from '@/components/ui';
+import { haceCuanto, nombreDe, type PerfilBasico } from '@/lib/amigos-util';
 import { mayuscula } from '@/lib/ejercicios';
 import { contarMedallas, mejorSerie } from '@/lib/entreno-resumen';
 import { fecha, textoSerie, type EntrenoGuardado } from '@/lib/historial';
@@ -34,22 +36,34 @@ export function ResumenMedallas({ entreno }: { entreno: EntrenoGuardado }) {
 }
 
 // Un entreno del feed de Inicio: nombre, fecha, cifras, récords y los primeros ejercicios con su mejor serie.
-export function TarjetaEntreno({ entreno }: { entreno: EntrenoGuardado }) {
+// Con "de" es el entreno de un amigo: arriba se ve quién es. Con "de" o con "ajeno" se abre la versión de solo lectura.
+export function TarjetaEntreno({ entreno, de, ajeno = false }: { entreno: EntrenoGuardado; de?: PerfilBasico; ajeno?: boolean }) {
   const ejercicios = entreno.workout_exercises;
   const resto = ejercicios.length - MAX_EJERCICIOS;
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/entrenos/[id]', params: { id: entreno.id } })}
+      onPress={() =>
+        router.push(de || ajeno ? { pathname: '/amigos/entreno/[id]', params: { id: entreno.id } } : { pathname: '/entrenos/[id]', params: { id: entreno.id } })
+      }
       style={({ pressed }) => pressed && { opacity: 0.7 }}
     >
       <Tarjeta>
+        {de && (
+          <View style={s.autor}>
+            <Avatar nombre={nombreDe(de)} url={de.avatar_url} tamano={32} />
+            <Text style={s.autorNombre} numberOfLines={1}>
+              {nombreDe(de)}
+            </Text>
+            <Text style={s.autorFecha}>{haceCuanto(entreno.inicio)}</Text>
+          </View>
+        )}
         <View style={s.titulo}>
           <Text style={s.nombre} numberOfLines={1}>
             {entreno.nombre}
           </Text>
           <ResumenMedallas entreno={entreno} />
         </View>
-        <Texto apagado>{fecha(entreno.inicio)}</Texto>
+        {!de && <Texto apagado>{fecha(entreno.inicio)}</Texto>}
         <CifrasEntreno entreno={entreno} />
 
         <View style={s.cabeceraLista}>
@@ -79,6 +93,9 @@ export function TarjetaEntreno({ entreno }: { entreno: EntrenoGuardado }) {
 }
 
 const s = StyleSheet.create({
+  autor: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  autorNombre: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
+  autorFecha: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   titulo: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   nombre: { flex: 1, color: colors.text, fontSize: 17, fontWeight: '800' },
   medallas: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { AjustesPrivacidad } from '@/components/ajustes-privacidad';
 import { AjustesProgresion } from '@/components/ajustes-progresion';
 import { AjustesSpotify } from '@/components/ajustes-spotify';
 import { Segmentos } from '@/components/segmentos';
@@ -50,6 +51,7 @@ export default function Ajustes() {
         <Text style={s.nota}>El sonido y la vibración solo funcionan con la app abierta.</Text>
       </Tarjeta>
 
+      <AjustesPrivacidad />
       <AjustesProgresion />
       <AjustesSpotify />
     </ScrollView>

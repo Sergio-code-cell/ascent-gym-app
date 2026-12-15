@@ -54,6 +54,10 @@ function Navegacion() {
           <Stack.Screen name="estadisticas/distribucion" options={{ ...cabecera, title: 'Distribución muscular' }} />
           <Stack.Screen name="cuerpo/index" options={{ ...cabecera, title: 'Cuerpo' }} />
           <Stack.Screen name="cuerpo/registro" options={{ ...cabecera, title: 'Registro' }} />
+          <Stack.Screen name="amigos/index" options={{ ...cabecera, title: 'Amigos' }} />
+          <Stack.Screen name="amigos/[id]" options={{ ...cabecera, title: 'Perfil' }} />
+          <Stack.Screen name="amigos/seccion" options={{ ...cabecera, title: 'Amigo' }} />
+          <Stack.Screen name="amigos/entreno/[id]" options={{ ...cabecera, title: 'Entrenamiento' }} />
           <Stack.Screen name="ajustes" options={{ ...cabecera, title: 'Ajustes' }} />
           <Stack.Screen name="editar-perfil" options={{ ...cabecera, title: 'Editar perfil' }} />
         </Stack.Protected>
