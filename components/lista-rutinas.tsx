@@ -32,6 +32,7 @@ import {
   type Carpeta,
 } from '@/lib/rutinas';
 import { colors, radius, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 type Opcion = { texto: string; accion: () => void; peligro?: boolean };
 type Panel =
@@ -90,7 +91,7 @@ export function ListaRutinas({ modo = 'gestion' }: { modo?: 'inicio' | 'gestion'
       setDatos(await listarRutinas());
       setError(null);
     } catch (e: any) {
-      setError(e?.message ?? String(e));
+      setError(mensajeError(e));
     }
   }, []);
 
@@ -107,7 +108,7 @@ export function ListaRutinas({ modo = 'gestion' }: { modo?: 'inicio' | 'gestion'
       await accion();
       await cargar();
     } catch (e: any) {
-      avisar(fallo, e?.message ?? String(e));
+      avisar(fallo, mensajeError(e));
     }
   }
 

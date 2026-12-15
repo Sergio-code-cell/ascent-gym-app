@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { enRango, rangoAnteriorIgual, rangoReciente, type EntrenoEst, type OpcionRango, type Rango } from './estadisticas';
 import { cargarEntrenosEst, primerEntreno } from './estadisticas-db';
+import { mensajeError } from './errores';
 
 export type DatosRango = {
   opcion: OpcionRango;
@@ -36,7 +37,7 @@ export function useEstadisticasRango(opcion: OpcionRango) {
         anterior: anteriorRango ? enRango(todos, anteriorRango) : [],
       });
     } catch (e: any) {
-      if (numero === peticion.current) setError(e?.message ?? String(e));
+      if (numero === peticion.current) setError(mensajeError(e));
     }
   }, [opcion]);
 

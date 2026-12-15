@@ -29,14 +29,15 @@ export function AjustesSpotify() {
     });
   }
 
+  // Sin ID de cliente (paso 9.1 sin hacer) no hay nada que conectar: no se enseña la tarjeta.
+  if (!SPOTIFY_CLIENT_ID) return null;
+
   return (
     <Tarjeta>
       <Text style={s.titulo}>Spotify</Text>
       <Text style={s.nota}>Enseña en el entreno la canción que suena. Solo lee lo que suena, no controla la música.</Text>
 
-      {!SPOTIFY_CLIENT_ID ? (
-        <Text style={s.aviso}>Falta EXPO_PUBLIC_SPOTIFY_CLIENT_ID en el archivo .env (paso 9.1).</Text>
-      ) : conectado === null ? null : conectado ? (
+      {conectado === null ? null : conectado ? (
         <View style={{ gap: spacing.sm }}>
           <Text style={[s.estado, error === 'sin-acceso' && { color: colors.danger }]}>
             {error === 'sin-acceso' ? 'Conectado, pero Spotify no deja a tu cuenta usar Ascent' : 'Conectado'}
@@ -47,7 +48,7 @@ export function AjustesSpotify() {
         <Boton titulo="Conectar con Spotify" onPress={conectar} cargando={conectando} />
       )}
 
-      {__DEV__ && SPOTIFY_CLIENT_ID !== '' && (
+      {__DEV__ && (
         <Text style={s.tecnico} selectable>
           Dirección de retorno (debe estar en el panel de Spotify): {direccionRetorno()}
         </Text>
@@ -60,6 +61,5 @@ const s = StyleSheet.create({
   titulo: { color: colors.text, fontSize: 17, fontWeight: '800' },
   nota: { color: colors.textMuted, fontSize: 13 },
   estado: { color: colors.rec, fontSize: 15, fontWeight: '700' },
-  aviso: { color: colors.pr, fontSize: 13 },
   tecnico: { color: colors.textMuted, fontSize: 11, marginTop: spacing.xs },
 });

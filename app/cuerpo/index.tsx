@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { VistaCuerpo } from '@/components/vista-cuerpo';
 import type { Registro } from '@/lib/cuerpo';
 import { cargarRegistros } from '@/lib/cuerpo-db';
+import { mensajeError } from '@/lib/errores';
 
 // Peso y medidas: gráfica de evolución, últimos valores y lista de registros.
 export default function Cuerpo() {
@@ -22,7 +23,7 @@ export default function Cuerpo() {
           setRegistros(lista);
           setError(null);
         })
-        .catch((e) => vigente && setError(e?.message ?? String(e)));
+        .catch((e) => vigente && setError(mensajeError(e)));
       return () => {
         vigente = false;
       };

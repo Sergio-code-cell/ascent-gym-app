@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SugerenciaSubida } from '@/components/sugerencia-subida';
 import { anteriorDe } from '@/lib/anterior';
+import { useAjustesGenerales } from '@/lib/ajustes';
 import { avisar, confirmar } from '@/lib/avisos';
 import { mayuscula } from '@/lib/ejercicios';
 import type { TipoEjercicio } from '@/lib/ejercicios';
 import type { SerieGuardada } from '@/lib/historial';
 import {
-  DESCANSO_POR_DEFECTO,
   faltaAlgo,
   minutos,
   siguienteTipo,
@@ -171,7 +171,8 @@ export function BloqueEjercicio({
     useEntreno();
   const sinCheck = destino !== 'entreno'; // editando una rutina o un entreno guardado: sin "Anterior" ni series hechas
   const conDescanso = destino !== 'edicion'; // un entreno guardado no guarda el descanso de cada ejercicio
-  const descanso = ejercicio.descanso ?? DESCANSO_POR_DEFECTO;
+  const { descanso: descansoDefecto } = useAjustesGenerales();
+  const descanso = ejercicio.descanso ?? descansoDefecto;
   const [anterior, setAnterior] = useState<SerieGuardada[]>([]);
 
   useEffect(() => {

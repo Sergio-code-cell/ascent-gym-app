@@ -7,6 +7,7 @@ import { avisar, confirmar } from '@/lib/avisos';
 import { aISO, borradorVacio, registroABorrador, validarBorrador, type Borrador, type Registro } from '@/lib/cuerpo';
 import { borrarRegistro, cargarRegistros, guardarRegistro } from '@/lib/cuerpo-db';
 import { colors, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 // Crear o editar un registro de peso y medidas. Parámetro: id → el registro a editar.
 export default function RegistroCuerpo() {
@@ -24,7 +25,7 @@ export default function RegistroCuerpo() {
     let vigente = true;
     cargarRegistros()
       .then((lista) => vigente && setRegistros(lista))
-      .catch((e) => vigente && setError(e?.message ?? String(e)));
+      .catch((e) => vigente && setError(mensajeError(e)));
     return () => {
       vigente = false;
     };
@@ -74,7 +75,7 @@ export default function RegistroCuerpo() {
       desactivarAviso();
       router.back();
     } catch (e: any) {
-      avisar('No se pudo guardar', e?.message ?? String(e));
+      avisar('No se pudo guardar', mensajeError(e));
       setGuardando(false);
     }
   }
@@ -88,7 +89,7 @@ export default function RegistroCuerpo() {
         desactivarAviso();
         router.back();
       } catch (e: any) {
-        avisar('No se pudo borrar', e?.message ?? String(e));
+        avisar('No se pudo borrar', mensajeError(e));
       }
     });
   }

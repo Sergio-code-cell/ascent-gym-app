@@ -6,6 +6,7 @@ import { avisar } from '@/lib/avisos';
 import { resumen, useEntreno } from '@/lib/entreno';
 import { ejerciciosHechos, guardarEntreno } from '@/lib/guardar-entreno';
 import { colors, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 function nombrePorDefecto(inicio: number) {
   const hora = new Date(inicio).getHours();
@@ -35,7 +36,7 @@ export default function Terminar() {
       router.push({ pathname: '/resumen', params: { id } }); // pantalla de resumen con los récords
       descartar(); // ya está en la nube: se quita del móvil
     } catch (e: any) {
-      avisar('No se pudo guardar', `${e?.message ?? e}\n\nTu entreno sigue en el móvil.`);
+      avisar('No se pudo guardar', `${mensajeError(e)}\n\nTu entreno sigue en el móvil.`);
       setGuardando(false);
     }
   }

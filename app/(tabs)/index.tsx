@@ -9,6 +9,7 @@ import { TarjetaEntreno } from '@/components/tarjeta-entreno';
 import { Boton, Tarjeta, Texto } from '@/components/ui';
 import { listarEntrenos, type EntrenoGuardado } from '@/lib/historial';
 import { colors, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 const PAGINA = 20;
 
@@ -25,7 +26,7 @@ export default function Inicio() {
       setEntrenos(await listarEntrenos(limite));
       setError(null);
     } catch (e: any) {
-      setError(e?.message ?? String(e));
+      setError(mensajeError(e));
     } finally {
       setCargando(false);
     }

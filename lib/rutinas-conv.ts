@@ -3,7 +3,7 @@
 import type { EjercicioEntreno, Serie, TipoSerie } from './entreno';
 import type { TipoEjercicio } from './ejercicios';
 import type { EntrenoGuardado } from './historial';
-import { aNumeroONulo, DESCANSO_POR_DEFECTO, nuevaClave, nuevaSerie } from './util-entreno';
+import { aNumeroONulo, descansoPorDefecto, nuevaClave, nuevaSerie } from './util-entreno';
 
 // La tabla routine_sets solo tiene reps_objetivo y peso_objetivo. Para no tocar la base de datos,
 // los ejercicios de tiempo y de distancia guardan sus objetivos en esos mismos campos:
@@ -111,7 +111,7 @@ export function ejerciciosAFilas(ejercicios: EjercicioEntreno[]): FilaEjercicioR
   return ejercicios.map((e, orden) => ({
     exercise_id: e.exercise_id,
     orden,
-    descanso_segundos: Math.max(0, Math.round(e.descanso ?? DESCANSO_POR_DEFECTO)),
+    descanso_segundos: Math.max(0, Math.round(e.descanso ?? descansoPorDefecto())),
     notas: e.notas?.trim() ? e.notas.trim() : null,
     superserie: e.superserie ?? null,
     series: e.series.map((s, i) => ({ orden: i, tipo_serie: s.tipo, ...objetivo(e.tipo, s) })),

@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { confirmar, avisar } from '@/lib/avisos';
 import { borrarEjercicio, mayuscula, obtenerEjercicio, type Ejercicio } from '@/lib/ejercicios';
 import { colors, radius, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
@@ -30,7 +31,7 @@ export default function FichaEjercicio() {
     useCallback(() => {
       obtenerEjercicio(id)
         .then(setEjercicio)
-        .catch((e) => setError(e?.message ?? String(e)));
+        .catch((e) => setError(mensajeError(e)));
     }, [id])
   );
 
@@ -40,7 +41,7 @@ export default function FichaEjercicio() {
       await borrarEjercicio(id);
       router.back();
     } catch (e: any) {
-      avisar('No se pudo borrar', e?.message ?? String(e));
+      avisar('No se pudo borrar', mensajeError(e));
       setBorrando(false);
     }
   }

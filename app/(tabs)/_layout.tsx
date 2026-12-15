@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
+import { Pressable } from 'react-native';
 import { colors } from '@/lib/theme';
 
 export default function TabsLayout() {
@@ -38,6 +39,17 @@ export default function TabsLayout() {
         name="perfil"
         options={{
           title: 'Perfil',
+          headerRight: () => (
+            <Pressable
+              onPress={() => router.push('/ajustes')}
+              accessibilityRole="button"
+              accessibilityLabel="Ajustes"
+              hitSlop={10}
+              style={{ paddingHorizontal: 16 }}
+            >
+              <Ionicons name="settings-outline" size={22} color={colors.text} />
+            </Pressable>
+          ),
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color as string} />
           ),

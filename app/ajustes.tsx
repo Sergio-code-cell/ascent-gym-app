@@ -1,0 +1,53 @@
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { AjustesProgresion } from '@/components/ajustes-progresion';
+import { AjustesSpotify } from '@/components/ajustes-spotify';
+import { Segmentos } from '@/components/segmentos';
+import { Tarjeta } from '@/components/ui';
+import { cambiarAjustesGenerales, useAjustesGenerales } from '@/lib/ajustes';
+import { OPCIONES_DESCANSO, textoDescanso } from '@/lib/ajustes-generales';
+import { colors, spacing } from '@/lib/theme';
+
+// Ajustes de la app. Se guardan en este móvil.
+export default function Ajustes() {
+  const ajustes = useAjustesGenerales();
+
+  return (
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.contenido}>
+      <Tarjeta>
+        <Text style={s.titulo}>Entreno</Text>
+        <Text style={s.etiqueta}>Descanso por defecto</Text>
+        <Segmentos
+          opciones={OPCIONES_DESCANSO.map((n) => ({ valor: String(n), texto: textoDescanso(n) }))}
+          valor={String(ajustes.descanso)}
+          onCambio={(v) => cambiarAjustesGenerales({ descanso: Number(v) })}
+        />
+        <Text style={s.nota}>
+          Se pone a los ejercicios nuevos. Los que ya tienen un descanso propio (en una rutina o en el entreno) no cambian.
+        </Text>
+        <View style={s.fila}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.etiqueta}>Vibrar al acabar el descanso</Text>
+            <Text style={s.nota}>Solo vibra con la app abierta.</Text>
+          </View>
+          <Switch
+            value={ajustes.vibrar}
+            onValueChange={(vibrar) => cambiarAjustesGenerales({ vibrar })}
+            accessibilityLabel="Vibrar al acabar el descanso"
+            trackColor={{ false: colors.surfaceAlt, true: colors.accent }}
+          />
+        </View>
+      </Tarjeta>
+
+      <AjustesProgresion />
+      <AjustesSpotify />
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  contenido: { padding: spacing.lg, gap: spacing.lg, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  titulo: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
+  etiqueta: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  nota: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
+});

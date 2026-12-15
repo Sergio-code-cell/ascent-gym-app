@@ -19,6 +19,7 @@ import { actualizarEntreno } from '@/lib/editar-entreno';
 import { EntrenoContext, type Contexto, type EjercicioEntreno } from '@/lib/entreno';
 import { obtenerEntreno } from '@/lib/historial';
 import { colors, radius, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 // Letras A, B, C... para distinguir cada superserie.
 function letraGrupo(grupos: number[], grupo: number) {
@@ -62,7 +63,7 @@ export default function EditarEntreno() {
         setListo(true);
       })
       .catch((e) => {
-        if (vigente) setError(e?.message ?? String(e));
+        if (vigente) setError(mensajeError(e));
       });
     return () => {
       vigente = false;
@@ -127,7 +128,7 @@ export default function EditarEntreno() {
         );
       }
     } catch (e: any) {
-      avisar('No se pudo guardar', e?.message ?? String(e));
+      avisar('No se pudo guardar', mensajeError(e));
       setGuardando(false);
     }
   }

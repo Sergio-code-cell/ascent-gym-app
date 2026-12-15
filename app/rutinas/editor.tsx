@@ -20,6 +20,7 @@ import { obtenerEntreno } from '@/lib/historial';
 import { guardadoAEjercicios, rutinaAEjercicios } from '@/lib/rutinas-conv';
 import { guardarRutina, listarCarpetas, obtenerRutina, type Carpeta } from '@/lib/rutinas';
 import { colors, radius, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 // Letras A, B, C... para distinguir cada superserie.
 function letraGrupo(grupos: number[], grupo: number) {
@@ -70,7 +71,7 @@ export default function EditorRutina() {
           setListo(true);
         }
       } catch (e: any) {
-        if (vigente) setError(e?.message ?? String(e));
+        if (vigente) setError(mensajeError(e));
       }
     })();
     return () => {
@@ -129,7 +130,7 @@ export default function EditorRutina() {
       });
       router.back();
     } catch (e: any) {
-      avisar('No se pudo guardar', e?.message ?? String(e));
+      avisar('No se pudo guardar', mensajeError(e));
       setGuardando(false);
     }
   }

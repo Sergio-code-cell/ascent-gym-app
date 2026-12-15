@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import { mensajeError } from './errores';
 
 export type TipoEjercicio = 'peso_reps' | 'reps' | 'tiempo' | 'distancia_tiempo';
 
@@ -112,7 +113,7 @@ export function useCatalogo() {
     try {
       setLista(await descargarCatalogo());
     } catch (e: any) {
-      setError(e?.message ?? String(e));
+      setError(mensajeError(e));
     } finally {
       setCargando(false);
     }

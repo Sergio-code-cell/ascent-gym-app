@@ -6,6 +6,7 @@ import { Boton, Campo } from '@/components/ui';
 import { avisar } from '@/lib/avisos';
 import { guardarEjercicio, mayuscula, obtenerEjercicio, TIPOS_EJERCICIO, useCatalogo, type TipoEjercicio } from '@/lib/ejercicios';
 import { colors, radius, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 function valoresUnicos(valores: (string | null)[]) {
   return [...new Set(valores.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b, 'es'));
@@ -37,7 +38,7 @@ export default function FormularioEjercicio() {
         setCargando(false);
       })
       .catch((e) => {
-        avisar('No se pudo cargar el ejercicio', e?.message ?? String(e));
+        avisar('No se pudo cargar el ejercicio', mensajeError(e));
         router.back();
       });
   }, [id]);
@@ -72,7 +73,7 @@ export default function FormularioEjercicio() {
       );
       router.back();
     } catch (e: any) {
-      avisar('No se pudo guardar', e?.message ?? String(e));
+      avisar('No se pudo guardar', mensajeError(e));
       setGuardando(false);
     }
   }

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Boton, Campo } from '@/components/ui';
 import { supabase, supabaseConfigurado } from '@/lib/supabase';
 import { colors, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 function aviso(titulo: string, mensaje: string) {
   if (Platform.OS === 'web') window.alert(`${titulo}\n\n${mensaje}`);
@@ -119,7 +120,7 @@ function traducirError(m: string) {
   if (m.includes('Email not confirmed')) return 'Confirma tu correo antes de entrar.';
   if (m.includes('profiles_username_key') || m.includes('Database error saving new user'))
     return 'Ese nombre de usuario ya está cogido.';
-  return m;
+  return mensajeError(m);
 }
 
 const s = StyleSheet.create({

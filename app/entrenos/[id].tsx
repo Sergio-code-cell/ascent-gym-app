@@ -10,6 +10,7 @@ import { avisar, confirmar } from '@/lib/avisos';
 import { mayuscula } from '@/lib/ejercicios';
 import { borrarEntreno, fecha, obtenerEntreno, textoSerie, type EntrenoGuardado } from '@/lib/historial';
 import { colors, radius, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 const LETRA_TIPO: Record<string, string> = { calentamiento: 'W', dropset: 'D', fallo: 'F' };
 const COLOR_TIPO: Record<string, string> = { calentamiento: colors.pr, dropset: colors.dropset, fallo: colors.danger };
@@ -33,7 +34,7 @@ export default function DetalleEntreno() {
           if (vigente) setEntreno(e);
         })
         .catch((e) => {
-          if (vigente) setError(e?.message ?? String(e));
+          if (vigente) setError(mensajeError(e));
         });
       return () => {
         vigente = false;
@@ -53,7 +54,7 @@ export default function DetalleEntreno() {
         );
       }
     } catch (e: any) {
-      avisar('No se pudo borrar', e?.message ?? String(e));
+      avisar('No se pudo borrar', mensajeError(e));
       setBorrando(false);
     }
   }

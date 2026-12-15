@@ -27,6 +27,7 @@ import {
 } from '@/lib/estadisticas';
 import { cargarEntrenosEst } from '@/lib/estadisticas-db';
 import { colors, radius, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 const PERIODOS: { valor: Periodo; texto: string }[] = [
   { valor: 'semana', texto: 'Semana' },
@@ -245,7 +246,7 @@ export function PanelEstadisticas() {
       if (numero !== peticion.current) return; // ya se pidió otro periodo
       setDatos({ clave: `${periodo}:${desplazamiento}`, actual: enRango(todos, rango), anterior: enRango(todos, previo) });
     } catch (e: any) {
-      if (numero === peticion.current) setError(e?.message ?? String(e));
+      if (numero === peticion.current) setError(mensajeError(e));
     }
   }, [periodo, desplazamiento]);
 

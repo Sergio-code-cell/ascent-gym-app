@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AjustesProgresion } from '@/components/ajustes-progresion';
-import { AjustesSpotify } from '@/components/ajustes-spotify';
+import { Avatar } from '@/components/avatar';
 import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
 import { PanelEstadisticas } from '@/components/panel-estadisticas';
 import { TarjetaCuerpo } from '@/components/tarjeta-cuerpo';
@@ -12,22 +11,25 @@ import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, radius, spacing } from '@/lib/theme';
 
-type Perfil = { username: string; display_name: string | null };
+type Perfil = { username: string; display_name: string | null; avatar_url: string | null };
 
 export default function PerfilPantalla() {
   const { session } = useAuth();
   const router = useRouter();
   const [perfil, setPerfil] = useState<Perfil | null>(null);
 
-  useEffect(() => {
-    if (!session) return;
-    supabase
-      .from('profiles')
-      .select('username, display_name')
-      .eq('id', session.user.id)
-      .single()
-      .then(({ data }) => setPerfil(data));
-  }, [session]);
+  // Se vuelve a leer al volver a esta pestaña (por si se ha cambiado el nombre o la foto).
+  useFocusEffect(
+    useCallback(() => {
+      if (!session) return;
+      supabase
+        .from('profiles')
+        .select('username, display_name, avatar_url')
+        .eq('id', session.user.id)
+        .single()
+        .then(({ data }) => setPerfil(data));
+    }, [session])
+  );
 
   const nombre = perfil?.display_name || perfil?.username || '…';
 
@@ -35,13 +37,16 @@ export default function PerfilPantalla() {
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.contenido}>
       <BarraMiniEntreno />
       <View style={s.cabecera}>
-        <View style={s.avatar}>
-          <Text style={s.inicial}>{nombre.charAt(0).toUpperCase()}</Text>
-        </View>
-        <View>
-          <Text style={s.nombre}>{nombre}</Text>
+        <Avatar nombre={nombre} url={perfil?.avatar_url} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.nombre} numberOfLines={1}>
+            {nombre}
+          </Text>
           {perfil && <Texto apagado>@{perfil.username}</Texto>}
         </View>
+        <Pressable onPress={() => router.push('/editar-perfil')} accessibilityRole="button" style={s.editar}>
+          <Text style={s.editarTexto}>Editar</Text>
+        </Pressable>
       </View>
 
       <TarjetaCuerpo />
@@ -68,9 +73,6 @@ export default function PerfilPantalla() {
         </Pressable>
       </View>
 
-      <AjustesProgresion />
-      <AjustesSpotify />
-
       <Boton titulo="Cerrar sesión" variante="peligro" onPress={() => supabase.auth.signOut()} />
     </ScrollView>
   );
@@ -79,16 +81,6 @@ export default function PerfilPantalla() {
 const s = StyleSheet.create({
   contenido: { padding: spacing.lg, gap: spacing.lg, width: '100%', maxWidth: 640, alignSelf: 'center' },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 2,
-    borderColor: colors.silverDark,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   masEstadisticas: { gap: spacing.sm },
   seccion: { color: colors.text, fontSize: 17, fontWeight: '800' },
   enlace: {
@@ -103,6 +95,14 @@ const s = StyleSheet.create({
   },
   enlaceTitulo: { color: colors.text, fontSize: 16, fontWeight: '700' },
   enlaceTexto: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  inicial: { color: colors.text, fontSize: 30, fontWeight: '800' },
   nombre: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  editar: {
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+  },
+  editarTexto: { color: colors.text, fontSize: 14, fontWeight: '700' },
 });

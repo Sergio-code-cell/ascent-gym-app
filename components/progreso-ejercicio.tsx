@@ -11,6 +11,7 @@ import { cargarHistorialEjercicio } from '@/lib/estadisticas-db';
 import { useAjustesProgresion } from '@/lib/ajustes';
 import { CONSEJO_ESTANCAMIENTO, avisosDeEjercicio, textoEstancamiento, textoSubida } from '@/lib/progresion';
 import { colors, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 type Rango = '3m' | '1a' | 'todo';
 
@@ -44,7 +45,7 @@ export function ProgresoEjercicio({ exerciseId, tipo, equipamiento }: { exercise
           if (vigente) setSesiones(s);
         })
         .catch((e) => {
-          if (vigente) setError(e?.message ?? String(e));
+          if (vigente) setError(mensajeError(e));
         });
       return () => {
         vigente = false;

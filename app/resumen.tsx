@@ -9,6 +9,7 @@ import { mayuscula } from '@/lib/ejercicios';
 import { fecha, obtenerEntreno, textoSerie, type EntrenoGuardado } from '@/lib/historial';
 import { cuentaParaRecords, unRmEstimado } from '@/lib/records';
 import { colors, spacing } from '@/lib/theme';
+import { mensajeError } from '@/lib/errores';
 
 const kg = (n: number) => `${n.toLocaleString('es-ES')} kg`;
 
@@ -33,7 +34,7 @@ export default function Resumen() {
   useEffect(() => {
     obtenerEntreno(id)
       .then(setEntreno)
-      .catch((e) => setError(e?.message ?? String(e)));
+      .catch((e) => setError(mensajeError(e)));
   }, [id]);
 
   const salir = () => router.dismissAll();

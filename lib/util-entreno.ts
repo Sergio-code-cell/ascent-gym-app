@@ -5,6 +5,13 @@ import type { Serie } from './entreno';
 
 export const DESCANSO_POR_DEFECTO = 90;
 
+// El descanso que se pone a un ejercicio nuevo. Lo cambia el usuario en Ajustes (lo fija lib/ajustes.ts).
+let descansoActual = DESCANSO_POR_DEFECTO;
+export const descansoPorDefecto = () => descansoActual;
+export function fijarDescansoPorDefecto(segundos: number) {
+  descansoActual = segundos;
+}
+
 export function minutos(segundos: number) {
   return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
 }
