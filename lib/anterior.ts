@@ -1,4 +1,4 @@
-import { textoSerie, type SerieGuardada } from './historial';
+import type { SerieGuardada } from './historial';
 import { supabase } from './supabase';
 
 // La última vez que se hizo cada ejercicio, para mostrarla como referencia al entrenar.
@@ -35,4 +35,3 @@ export function anteriorDe(exerciseId: string) {
   return promesa;
 }
 
-export { textoSerie };

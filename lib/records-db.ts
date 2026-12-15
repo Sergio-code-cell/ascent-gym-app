@@ -4,22 +4,26 @@ import { supabase } from './supabase';
 const POR_PAGINA = 1000; // Supabase devuelve como mucho 1.000 filas de golpe
 
 // Todas las series válidas de un ejercicio (de tu cuenta), para reconstruir sus marcas.
+// Se pide por ejercicios de entreno y se filtra el dueño con un solo nivel de anidado,
+// igual que hace la columna "Anterior" (lib/anterior.ts).
 async function seriesDelEjercicio(usuario: string, exerciseId: string) {
   const series: { id: string; peso: number; reps: number }[] = [];
   for (let desde = 0; ; desde += POR_PAGINA) {
     const { data, error } = await supabase
-      .from('workout_sets')
-      .select('id, peso_kg, reps, workout_exercises!inner(exercise_id, workouts!inner(owner_id))')
-      .eq('workout_exercises.exercise_id', exerciseId)
-      .eq('workout_exercises.workouts.owner_id', usuario)
-      .eq('completada', true)
-      .neq('tipo_serie', 'calentamiento')
-      .gt('peso_kg', 0)
-      .gt('reps', 0)
+      .from('workout_exercises')
+      .select('id, workouts!inner(owner_id), workout_sets(id, peso_kg, reps, tipo_serie, completada)')
+      .eq('exercise_id', exerciseId)
+      .eq('workouts.owner_id', usuario)
       .order('id')
       .range(desde, desde + POR_PAGINA - 1);
     if (error) throw error;
-    for (const f of data) series.push({ id: f.id, peso: Number(f.peso_kg), reps: Number(f.reps) });
+    for (const fila of data) {
+      for (const s of fila.workout_sets as any[]) {
+        if (s.completada && s.tipo_serie !== 'calentamiento') {
+          series.push({ id: s.id, peso: Number(s.peso_kg ?? 0), reps: Number(s.reps ?? 0) });
+        }
+      }
+    }
     if (data.length < POR_PAGINA) break;
   }
   return series;

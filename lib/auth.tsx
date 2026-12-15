@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
+import { invalidarAnterior } from './anterior';
 import { supabase } from './supabase';
 
 type AuthState = {
@@ -15,12 +16,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setCargando(false);
-    });
+    // La caché de "Anterior" es de cada cuenta: al cambiar de usuario se vacía.
+    let usuario: string | null | undefined;
+    const recordar = (nueva: Session | null) => {
+      const id = nueva?.user.id ?? null;
+      if (usuario !== undefined && usuario !== id) invalidarAnterior();
+      usuario = id;
+    };
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        recordar(data.session);
+        setSession(data.session);
+      })
+      .catch(() => setSession(null))
+      .finally(() => setCargando(false));
 
     const { data: sub } = supabase.auth.onAuthStateChange((_evento, nueva) => {
+      recordar(nueva);
       setSession(nueva);
     });
 

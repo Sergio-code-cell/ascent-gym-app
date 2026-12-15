@@ -1,3 +1,4 @@
+import { invalidarAnterior } from './anterior';
 import type { TipoEjercicio } from './ejercicios';
 import { invalidarMarcas } from './records-db';
 import { supabase } from './supabase';
@@ -80,6 +81,7 @@ export async function borrarEntreno(id: string) {
   }
   const { error } = await supabase.from('workouts').delete().eq('id', id).select('id').single();
   if (error) throw error;
+  invalidarAnterior(); // la columna "Anterior" no debe seguir mostrando un entreno borrado
 }
 
 export function fecha(iso: string) {
