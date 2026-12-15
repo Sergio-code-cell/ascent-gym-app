@@ -36,6 +36,10 @@ function Navegacion() {
         <Stack.Screen name="entreno-activo" options={{ ...cabecera, title: 'Entreno' }} />
         <Stack.Screen name="entrenos/[id]" options={{ ...cabecera, title: 'Entrenamiento' }} />
         <Stack.Screen name="terminar" options={{ ...cabecera, title: 'Terminar entreno' }} />
+        <Stack.Screen
+          name="resumen"
+          options={{ ...cabecera, title: 'Resumen', headerBackVisible: false, gestureEnabled: false }}
+        />
         <Stack.Screen name="ejercicios/selector" options={{ ...cabecera, title: 'Añadir ejercicios' }} />
         <Stack.Screen name="ejercicios/index" options={{ ...cabecera, title: 'Ejercicios' }} />
         <Stack.Screen name="ejercicios/formulario" options={{ ...cabecera, title: 'Nuevo ejercicio' }} />

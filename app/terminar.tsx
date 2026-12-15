@@ -30,10 +30,10 @@ export default function Terminar() {
     if (!entreno) return;
     setGuardando(true);
     try {
-      await guardarEntreno(entreno, nombre.trim() || nombrePorDefecto(entreno.inicio), notas.trim());
+      const id = await guardarEntreno(entreno, nombre.trim() || nombrePorDefecto(entreno.inicio), notas.trim());
       router.dismissAll();
+      router.push({ pathname: '/resumen', params: { id } }); // pantalla de resumen con los récords
       descartar(); // ya está en la nube: se quita del móvil
-      avisar('Entreno guardado', 'Se ha guardado en tu cuenta.');
     } catch (e: any) {
       avisar('No se pudo guardar', `${e?.message ?? e}\n\nTu entreno sigue en el móvil.`);
       setGuardando(false);

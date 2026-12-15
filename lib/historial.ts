@@ -1,3 +1,4 @@
+import { invalidarMarcas } from './records-db';
 import { supabase } from './supabase';
 
 export type TipoSerieGuardada = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
@@ -8,6 +9,8 @@ export type SerieGuardada = {
   duracion_s: number | null;
   distancia_m: number | null;
   tipo_serie: TipoSerieGuardada;
+  es_pr?: boolean; // récord de peso
+  es_rec?: boolean; // récord de volumen
 };
 
 export function textoSerie(serie: SerieGuardada) {
@@ -26,6 +29,7 @@ export type EntrenoGuardado = {
   inicio: string;
   fin: string | null;
   volumen_total: number;
+  num_records: number;
   workout_exercises: {
     id: string;
     orden: number;
@@ -38,7 +42,7 @@ export type EntrenoGuardado = {
 };
 
 const CAMPOS =
-  'id, nombre, notas, inicio, fin, volumen_total, workout_exercises(id, orden, exercise_id, notas, superserie, exercises(nombre, imagen_url), workout_sets(orden, peso_kg, reps, duracion_s, distancia_m, tipo_serie))';
+  'id, nombre, notas, inicio, fin, volumen_total, num_records, workout_exercises(id, orden, exercise_id, notas, superserie, exercises(nombre, imagen_url), workout_sets(orden, peso_kg, reps, duracion_s, distancia_m, tipo_serie, es_pr, es_rec))';
 
 // La base de datos no garantiza el orden de las filas anidadas.
 function ordenar(entreno: EntrenoGuardado) {
@@ -65,6 +69,14 @@ export async function obtenerEntreno(id: string) {
 }
 
 export async function borrarEntreno(id: string) {
+  // Las marcas de récord de sus ejercicios se reconstruyen con el historial que quede.
+  // Se hace antes de borrar: si el borrado fallara, las marcas se reconstruyen igual, sin daño.
+  const usuario = (await supabase.auth.getSession()).data.session?.user.id;
+  if (usuario) {
+    const { data, error: errorLeer } = await supabase.from('workout_exercises').select('exercise_id').eq('workout_id', id);
+    if (errorLeer) throw errorLeer;
+    await invalidarMarcas(usuario, [...new Set(data.map((e) => e.exercise_id as string))]);
+  }
   const { error } = await supabase.from('workouts').delete().eq('id', id).select('id').single();
   if (error) throw error;
 }

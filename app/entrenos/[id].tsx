@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CifrasEntreno } from '@/components/cifras-entreno';
+import { Medalla } from '@/components/medalla';
 import { Boton, Tarjeta, Texto, Titulo } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
 import { mayuscula } from '@/lib/ejercicios';
@@ -76,9 +77,9 @@ export default function DetalleEntreno() {
                 <Text style={[s.numero, serie.tipo_serie !== 'normal' && { color: COLOR_TIPO[serie.tipo_serie] }]}>
                   {serie.tipo_serie !== 'normal' ? LETRA_TIPO[serie.tipo_serie] : i + 1}
                 </Text>
-                <Text style={s.marca}>
-                  {textoSerie(serie)}
-                </Text>
+                <Text style={s.marca}>{textoSerie(serie)}</Text>
+                {serie.es_pr && <Medalla tipo="pr" />}
+                {serie.es_rec && <Medalla tipo="rec" />}
               </View>
             ))}
           </Tarjeta>
@@ -108,7 +109,7 @@ const s = StyleSheet.create({
   ejercicio: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   miniatura: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: '#FFFFFF' },
   nombre: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '800' },
-  serie: { flexDirection: 'row', gap: spacing.lg },
+  serie: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   numero: { width: 24, textAlign: 'center', color: colors.textMuted, fontWeight: '800' },
   marca: { color: colors.text, fontSize: 15 },
 });
