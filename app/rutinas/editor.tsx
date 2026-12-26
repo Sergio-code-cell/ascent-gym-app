@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,8 +12,8 @@ import {
 } from 'react-native';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
 import { Boton, Campo, Texto } from '@/components/ui';
-import { avisar } from '@/lib/avisos';
-import { abrirBorrador, accionesBorrador, cambiarDatosBorrador, useBorrador } from '@/lib/borrador-rutina';
+import { avisar, confirmar } from '@/lib/avisos';
+import { abrirBorrador, accionesBorrador, cambiarDatosBorrador, leerBorrador, useBorrador, type Borrador } from '@/lib/borrador-rutina';
 import { DIAS_SEMANA } from '@/lib/dias-rutina';
 import { EntrenoContext, type Contexto } from '@/lib/entreno';
 import { obtenerEntreno } from '@/lib/historial';
@@ -29,6 +29,9 @@ function letraGrupo(grupos: number[], grupo: number) {
 
 const nada = () => {};
 
+// Una "foto" del contenido, para saber si hay cambios sin guardar.
+const foto = (b: Borrador) => JSON.stringify([b.nombre, b.notas, b.carpeta, b.dia, b.entreno.ejercicios]);
+
 // Crear o editar una rutina. Parámetros:
 //   id            → editar esa rutina
 //   desdeEntreno  → rutina nueva con los ejercicios de ese entreno ya guardado
@@ -40,6 +43,8 @@ export default function EditorRutina() {
   const [error, setError] = useState<string | null>(null);
   const [carpetas, setCarpetas] = useState<Carpeta[]>([]);
   const [guardando, setGuardando] = useState(false);
+  const [salidaLibre, setSalidaLibre] = useState(false);
+  const original = useRef<string | null>(null);
   const [seleccionando, setSeleccionando] = useState(false);
   const [elegidos, setElegidos] = useState<string[]>([]);
 
@@ -67,6 +72,7 @@ export default function EditorRutina() {
           abrirBorrador({ carpeta: carpeta ?? null });
         }
         if (vigente) {
+          original.current = foto(leerBorrador());
           setCarpetas(lista);
           setListo(true);
         }
@@ -78,6 +84,15 @@ export default function EditorRutina() {
       vigente = false;
     };
   }, [id, carpeta, desdeEntreno]);
+
+  // Si se sale con cambios sin guardar (botón atrás o deslizar), se pregunta antes.
+  const hayCambios = listo && original.current !== foto(borrador);
+  const desactivarAviso = usePreventRemove(hayCambios && !salidaLibre, ({ repeat }) => {
+    confirmar('Descartar cambios', id ? 'Perderás lo que hayas cambiado en esta rutina.' : 'La rutina no se ha guardado.', 'Descartar', () => {
+      setSalidaLibre(true);
+      repeat();
+    });
+  });
 
   if (!listo) {
     return (
@@ -128,6 +143,8 @@ export default function EditorRutina() {
         dia: borrador.dia,
         ejercicios,
       });
+      setSalidaLibre(true);
+      desactivarAviso();
       router.back();
     } catch (e: any) {
       avisar('No se pudo guardar', mensajeError(e));

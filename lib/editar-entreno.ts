@@ -4,16 +4,17 @@ import { limpiarEdicion } from './edicion-conv';
 import { filaEjercicio, filaSerie } from './filas-entreno';
 import { invalidarMarcas, recalcularSinFallar } from './records-db';
 import { supabase } from './supabase';
+import { marcarCambioHistorial } from './version-historial';
 
-// Guarda los cambios de un entreno ya terminado: nombre, notas, ejercicios y series.
-// La fecha y la duración no cambian. Devuelve false si los cambios se guardaron
+// Guarda los cambios de un entreno ya terminado: nombre, notas, fecha, duración, ejercicios y series.
+// Si cambia la fecha, los récords se repasan con el nuevo orden. Devuelve false si los cambios se guardaron
 // pero no se pudieron recalcular los récords.
 //
 // Orden seguro: primero se escriben los ejercicios nuevos, después se borran los viejos.
 // Si algo falla por el camino se quitan los nuevos y el entreno queda como estaba.
 export async function actualizarEntreno(
   id: string,
-  datos: { nombre: string; notas: string; ejercicios: EjercicioEntreno[] }
+  datos: { nombre: string; notas: string; inicio: string; fin: string; ejercicios: EjercicioEntreno[] }
 ) {
   const usuario = (await supabase.auth.getSession()).data.session?.user.id;
   if (!usuario) throw new Error('No has iniciado sesión.');
@@ -23,7 +24,7 @@ export async function actualizarEntreno(
 
   const { data: antes, error: errorAntes } = await supabase
     .from('workouts')
-    .select('nombre, notas, volumen_total, workout_exercises(id, exercise_id)')
+    .select('nombre, notas, inicio, fin, volumen_total, workout_exercises(id, exercise_id)')
     .eq('id', id)
     .single();
   if (errorAntes) throw errorAntes;
@@ -51,6 +52,8 @@ export async function actualizarEntreno(
       .update({
         nombre: datos.nombre,
         notas: datos.notas || null,
+        inicio: datos.inicio,
+        fin: datos.fin,
         volumen_total: resumen({ inicio: 0, ejercicios }).volumen,
       })
       .eq('id', id);
@@ -70,12 +73,14 @@ export async function actualizarEntreno(
     if (nuevos.length > 0) await supabase.from('workout_exercises').delete().in('id', nuevos);
     await supabase
       .from('workouts')
-      .update({ nombre: antes.nombre, notas: antes.notas, volumen_total: antes.volumen_total })
+      .update({ nombre: antes.nombre, notas: antes.notas, inicio: antes.inicio, fin: antes.fin, volumen_total: antes.volumen_total })
       .eq('id', id);
     throw e;
   }
 
   invalidarAnterior(); // la columna "Anterior" debe mostrar los datos ya corregidos
   const afectados = [...new Set([...viejos.map((v) => v.exercise_id), ...ejercicios.map((e) => e.exercise_id)])];
-  return recalcularSinFallar(usuario, afectados, [id]);
+  const alDia = await recalcularSinFallar(usuario, afectados, [id]);
+  marcarCambioHistorial();
+  return alDia;
 }

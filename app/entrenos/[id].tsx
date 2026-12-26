@@ -5,7 +5,7 @@ import { DetalleEntreno } from '@/components/detalle-entreno';
 import { Boton, Texto } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
 import { borrarEntreno, obtenerEntreno, type EntrenoGuardado } from '@/lib/historial';
-import { colors, radius, spacing } from '@/lib/theme';
+import { colors, margenCabecera, radius, spacing } from '@/lib/theme';
 import { mensajeError } from '@/lib/errores';
 
 export default function PantallaEntreno() {
@@ -98,6 +98,7 @@ const s = StyleSheet.create({
     alignSelf: 'center',
   },
   editar: {
+    marginRight: margenCabecera,
     backgroundColor: colors.silver,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,

@@ -6,11 +6,12 @@ import { GraficaLinea } from '@/components/grafica-linea';
 import { Segmentos } from '@/components/segmentos';
 import { Tarjeta, Texto } from '@/components/ui';
 import type { TipoEjercicio } from '@/lib/ejercicios';
-import { metricasProgreso, numeroTexto, puntosProgreso, type SesionEjercicio } from '@/lib/estadisticas';
+import { metricasCorporal, metricasProgreso, numeroTexto, puntosProgreso, type SesionEjercicio } from '@/lib/estadisticas';
 import { cargarHistorialEjercicio } from '@/lib/estadisticas-db';
 import { useAjustesProgresion } from '@/lib/ajustes';
 import { CONSEJO_ESTANCAMIENTO, avisosDeEjercicio, textoEstancamiento, textoSubida } from '@/lib/progresion';
 import { colors, spacing } from '@/lib/theme';
+import { esCorporal } from '@/lib/util-entreno';
 import { mensajeError } from '@/lib/errores';
 
 type Rango = '3m' | '1a' | 'todo';
@@ -30,10 +31,11 @@ function desdeRango(rango: Rango) {
 
 // "Tu progreso" en la ficha de un ejercicio: una gráfica con un punto por cada vez que lo has hecho.
 export function ProgresoEjercicio({ exerciseId, tipo, equipamiento }: { exerciseId: string; tipo: TipoEjercicio; equipamiento: string | null }) {
-  const metricas = useMemo(() => metricasProgreso(tipo), [tipo]);
-  const [clave, setClave] = useState(metricas[0].clave);
   const [rango, setRango] = useState<Rango>('todo');
   const [sesiones, setSesiones] = useState<SesionEjercicio[] | null>(null);
+  const corporal = tipo === 'peso_reps' && esCorporal(equipamiento);
+  const metricas = useMemo(() => (corporal ? metricasCorporal(sesiones ?? []) : metricasProgreso(tipo)), [corporal, tipo, sesiones]);
+  const [clave, setClave] = useState(metricas[0].clave);
   const [error, setError] = useState<string | null>(null);
 
   // Se actualiza al volver a la ficha (por ejemplo después de entrenar).

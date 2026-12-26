@@ -11,14 +11,16 @@ import {
   View,
 } from 'react-native';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
+import { CampoHorario } from '@/components/campo-horario';
 import { Boton, Campo, Texto } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
-import { abrirEdicion, accionesEdicion, cambiarDatosEdicion, useBorradorEdicion } from '@/lib/borrador-edicion';
+import { abrirEdicion, accionesEdicion, cambiarDatosEdicion, cambiarHorarioEdicion, useBorradorEdicion } from '@/lib/borrador-edicion';
 import { guardadoAEdicion } from '@/lib/edicion-conv';
 import { actualizarEntreno } from '@/lib/editar-entreno';
 import { EntrenoContext, type Contexto, type EjercicioEntreno } from '@/lib/entreno';
 import { obtenerEntreno } from '@/lib/historial';
-import { colors, radius, spacing } from '@/lib/theme';
+import { horarioDe, leerHorario, type Horario, type Tramo } from '@/lib/horario-entreno';
+import { colors, margenCabecera, radius, spacing } from '@/lib/theme';
 import { mensajeError } from '@/lib/errores';
 
 // Letras A, B, C... para distinguir cada superserie.
@@ -29,10 +31,10 @@ function letraGrupo(grupos: number[], grupo: number) {
 const nada = () => {};
 
 // Una "foto" del contenido editable, para saber si hay cambios sin guardar.
-const foto = (nombre: string, notas: string, ejercicios: EjercicioEntreno[]) =>
-  JSON.stringify([nombre, notas, ejercicios]);
+const foto = (nombre: string, notas: string, horario: Horario, ejercicios: EjercicioEntreno[]) =>
+  JSON.stringify([nombre, notas, horario, ejercicios]);
 
-// Editar un entreno ya guardado: nombre, notas, ejercicios y series. La fecha y la duración no cambian.
+// Editar un entreno ya guardado: nombre, notas, fecha, duración, ejercicios y series.
 // Parámetro: id → el entreno a editar.
 export default function EditarEntreno() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,6 +46,7 @@ export default function EditarEntreno() {
   const [seleccionando, setSeleccionando] = useState(false);
   const [elegidos, setElegidos] = useState<string[]>([]);
   const original = useRef<string | null>(null);
+  const tramo = useRef<Tramo | null>(null); // inicio y fin tal como están guardados
 
   // Al abrir se prepara el borrador. No se repite al volver del selector de ejercicios.
   useEffect(() => {
@@ -55,10 +58,12 @@ export default function EditarEntreno() {
           id: e.id,
           nombre: e.nombre,
           notas: e.notas ?? '',
+          horario: horarioDe(e.inicio, e.fin),
           inicio: Date.parse(e.inicio),
           ejercicios: guardadoAEdicion(e),
         };
-        original.current = foto(datos.nombre, datos.notas, datos.ejercicios);
+        tramo.current = { inicio: e.inicio, fin: e.fin ?? e.inicio };
+        original.current = foto(datos.nombre, datos.notas, datos.horario, datos.ejercicios);
         abrirEdicion(datos);
         setListo(true);
       })
@@ -71,7 +76,7 @@ export default function EditarEntreno() {
   }, [id]);
 
   const ejercicios = borrador.entreno.ejercicios;
-  const hayCambios = listo && original.current !== foto(borrador.nombre, borrador.notas, ejercicios);
+  const hayCambios = listo && original.current !== foto(borrador.nombre, borrador.notas, borrador.horario, ejercicios);
 
   // Si se sale con cambios sin guardar (botón atrás o deslizar), se pregunta antes.
   const desactivarAviso = usePreventRemove(hayCambios && !salidaLibre, ({ repeat }) => {
@@ -115,9 +120,15 @@ export default function EditarEntreno() {
       avisar('Falta el nombre', 'Ponle un nombre al entreno.');
       return;
     }
+    if (!tramo.current) return;
+    const cuando = leerHorario(borrador.horario, tramo.current, new Date());
+    if ('error' in cuando) {
+      avisar('Revisa la fecha', cuando.error);
+      return;
+    }
     setGuardando(true);
     try {
-      const recordsAlDia = await actualizarEntreno(id, { nombre, notas: borrador.notas.trim(), ejercicios });
+      const recordsAlDia = await actualizarEntreno(id, { nombre, notas: borrador.notas.trim(), ejercicios, ...cuando });
       setSalidaLibre(true);
       desactivarAviso();
       router.back();
@@ -165,6 +176,7 @@ export default function EditarEntreno() {
             multiline
             style={s.notas}
           />
+          <CampoHorario valor={borrador.horario} onCambio={cambiarHorarioEdicion} />
 
           {ejercicios.length === 0 && <Texto apagado>Añade algún ejercicio, o borra el entreno desde su pantalla.</Texto>}
           {ejercicios.map((e, i) => (
@@ -233,6 +245,7 @@ const s = StyleSheet.create({
   contenido: { padding: spacing.md, paddingBottom: spacing.xxl * 2, gap: spacing.md },
   notas: { height: 80, paddingTop: spacing.md, textAlignVertical: 'top' },
   guardar: {
+    marginRight: margenCabecera,
     backgroundColor: colors.silver,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,

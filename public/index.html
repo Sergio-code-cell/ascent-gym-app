@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Registra tus entrenos, tus rutinas y tus récords." />
+    <!-- App privada: que no salga en los buscadores. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <!-- Para poder instalarla en el móvil con "Añadir a pantalla de inicio". -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icono-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ascent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="theme-color" content="#0E0E10" />
+    <!-- Ajustes que recomienda react-native-web: la página ocupa todo el alto y no se desplaza ella, sino las listas. -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background-color: #0e0e10;
+      }
+      body {
+        overflow: hidden;
+        overscroll-behavior-y: none;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* Safari en iPhone amplía la página al tocar un campo con letra de menos de 16 px. */
+      @supports (-webkit-touch-callout: none) {
+        input,
+        textarea {
+          font-size: 16px !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Ascent necesita JavaScript para funcionar.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

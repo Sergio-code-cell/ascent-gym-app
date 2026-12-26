@@ -4,6 +4,7 @@ import { filaEjercicio, filaSerie } from './filas-entreno';
 import { calcularRecords, type EjercicioParaRecords, type Origen } from './records';
 import { cargarMarcas, guardarMarcas } from './records-db';
 import { supabase } from './supabase';
+import { marcarCambioHistorial } from './version-historial';
 
 // Solo se guardan las series marcadas, y los ejercicios que tengan alguna.
 export function ejerciciosHechos(entreno: EntrenoActivo) {
@@ -81,6 +82,7 @@ export async function guardarEntreno(entreno: EntrenoActivo, nombre: string, not
       }))
     );
     invalidarAnterior();
+    marcarCambioHistorial();
   } catch (e) {
     // Si algo falla a medias, se borra el entreno para no dejarlo incompleto.
     await supabase.from('workouts').delete().eq('id', creado.id);

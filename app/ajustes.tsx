@@ -51,6 +51,24 @@ export default function Ajustes() {
         <Text style={s.nota}>El sonido y la vibración solo funcionan con la app abierta.</Text>
       </Tarjeta>
 
+      <Tarjeta>
+        <Text style={s.titulo}>Récords</Text>
+        <Text style={s.etiqueta}>Cuándo avisar de un PR o un REC</Text>
+        <Segmentos
+          opciones={[
+            { valor: 'guardar', texto: 'Al guardar' },
+            { valor: 'marcar', texto: 'Al marcar la serie' },
+          ]}
+          valor={ajustes.recordsAlMarcar ? 'marcar' : 'guardar'}
+          onCambio={(v) => cambiarAjustesGenerales({ recordsAlMarcar: v === 'marcar' })}
+        />
+        <Text style={s.nota}>
+          {ajustes.recordsAlMarcar
+            ? 'Durante el entreno, la serie que sea récord se marca en amarillo. También sale en el resumen final.'
+            : 'Los récords solo salen en el resumen, cuando guardas el entreno.'}
+        </Text>
+      </Tarjeta>
+
       <AjustesPrivacidad />
       <AjustesProgresion />
       <AjustesSpotify />

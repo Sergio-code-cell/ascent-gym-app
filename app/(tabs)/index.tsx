@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { BarraMiniEntreno } from '@/components/barra-mini-entreno';
 import { ListaRutinas } from '@/components/lista-rutinas';
@@ -9,17 +9,20 @@ import { TarjetaEntreno } from '@/components/tarjeta-entreno';
 import { Boton, Tarjeta, Texto } from '@/components/ui';
 import { actividadDeAmigos, cargarAmistades, type EntrenoDeAmigo } from '@/lib/amigos';
 import { listarEntrenos, type EntrenoGuardado } from '@/lib/historial';
+import { versionHistorial } from '@/lib/version-historial';
 import { colors, spacing } from '@/lib/theme';
 import { mensajeError } from '@/lib/errores';
 
 const PAGINA = 20;
+const CADUCA = 5 * 60 * 1000; // pasado este tiempo se vuelve a mirar, por si has entrenado desde otro dispositivo
 const ACTIVIDAD_INICIAL = 3; // entrenos de amigos que se ven al principio
 const ACTIVIDAD_MAS = 5;
 
 // Inicio: tus rutinas (para empezarlas; se crean en Entrenamiento) y el feed de tus entrenos.
 export default function Inicio() {
   const [entrenos, setEntrenos] = useState<EntrenoGuardado[]>([]);
-  const [limite, setLimite] = useState(PAGINA);
+  const [hayMas, setHayMas] = useState(false);
+  const [cargandoMas, setCargandoMas] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,21 +43,59 @@ export default function Inicio() {
     }
   }, [limiteActividad]);
 
+  // Lo que ya está descargado: cuántos entrenos, con qué versión del historial y cuándo. null = hay que cargar.
+  const descargado = useRef<{ cuantos: number; version: number; cuando: number } | null>(null);
+  const turno = useRef(0); // si se pide otra carga antes de acabar la anterior, solo vale la última
+
   const cargar = useCallback(async () => {
+    const mio = ++turno.current;
+    const version = versionHistorial();
+    const cuantos = Math.max(PAGINA, descargado.current?.cuantos ?? 0); // no se pierde lo que ya habías bajado
     try {
-      setEntrenos(await listarEntrenos(limite));
+      const lista = await listarEntrenos(0, cuantos);
+      if (mio !== turno.current) return;
+      setEntrenos(lista);
+      setHayMas(lista.length === cuantos);
+      descargado.current = { cuantos: lista.length, version, cuando: Date.now() };
       setError(null);
     } catch (e: any) {
+      if (mio !== turno.current) return;
+      descargado.current = null;
       setError(mensajeError(e));
     } finally {
-      setCargando(false);
+      if (mio === turno.current) {
+        setCargando(false);
+        setCargandoMas(false);
+      }
     }
-  }, [limite]);
+  }, []);
 
-  // Se actualiza cada vez que se vuelve a esta pestaña.
+  // Al llegar al final se descarga solo la página siguiente.
+  async function cargarMas() {
+    if (!hayMas || cargandoMas || !descargado.current) return;
+    const mio = ++turno.current;
+    setCargandoMas(true);
+    try {
+      const nuevos = await listarEntrenos(descargado.current.cuantos, PAGINA);
+      if (mio !== turno.current) return;
+      if (descargado.current) descargado.current.cuantos += nuevos.length;
+      setEntrenos((actuales) => {
+        const vistos = new Set(actuales.map((e) => e.id));
+        return [...actuales, ...nuevos.filter((e) => !vistos.has(e.id))];
+      });
+      setHayMas(nuevos.length === PAGINA);
+    } catch {
+      // Sin conexión: se vuelve a intentar al llegar otra vez al final.
+    } finally {
+      if (mio === turno.current) setCargandoMas(false);
+    }
+  }
+
+  // Al volver a esta pestaña, tus entrenos solo se descargan otra vez si han cambiado (o si hace rato de la última).
   useFocusEffect(
     useCallback(() => {
-      cargar();
+      const d = descargado.current;
+      if (!d || d.version !== versionHistorial() || Date.now() - d.cuando > CADUCA) cargar();
       cargarAmigos();
     }, [cargar, cargarAmigos])
   );
@@ -74,10 +115,8 @@ export default function Inicio() {
       renderItem={({ item }) => <TarjetaEntreno entreno={item} />}
       refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={colors.text} />}
       onEndReachedThreshold={0.4}
-      onEndReached={() => {
-        // Solo hay más si la última página llegó llena.
-        if (entrenos.length >= limite) setLimite(limite + PAGINA);
-      }}
+      onEndReached={cargarMas}
+      ListFooterComponent={cargandoMas ? <ActivityIndicator color={colors.text} /> : undefined}
       ListHeaderComponent={
         <View style={s.cabecera}>
           <View style={s.filaLogo}>

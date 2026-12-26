@@ -2,6 +2,7 @@ import { invalidarAnterior } from './anterior';
 import type { TipoEjercicio } from './ejercicios';
 import { invalidarMarcas, recalcularSinFallar } from './records-db';
 import { supabase } from './supabase';
+import { marcarCambioHistorial } from './version-historial';
 
 export type TipoSerieGuardada = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
 export type SerieGuardada = {
@@ -53,13 +54,15 @@ function ordenar(entreno: EntrenoGuardado) {
   return entreno;
 }
 
-export async function listarEntrenos(limite: number) {
+// Tus entrenos terminados, del más reciente al más antiguo: "cantidad" a partir de la posición "desde".
+export async function listarEntrenos(desde: number, cantidad: number) {
   const { data, error } = await supabase
     .from('workouts')
     .select(CAMPOS)
     .not('fin', 'is', null)
     .order('inicio', { ascending: false })
-    .range(0, limite - 1);
+    .order('id')
+    .range(desde, desde + cantidad - 1);
   if (error) throw error;
   return (data as unknown as EntrenoGuardado[]).map(ordenar);
 }
@@ -86,7 +89,9 @@ export async function borrarEntreno(id: string) {
   if (error) throw error;
   invalidarAnterior(); // la columna "Anterior" no debe seguir mostrando un entreno borrado
   // Las medallas de los entrenos posteriores dependían de este: se vuelven a calcular.
-  return usuario ? recalcularSinFallar(usuario, ejercicios) : true;
+  const alDia = usuario ? await recalcularSinFallar(usuario, ejercicios) : true;
+  marcarCambioHistorial();
+  return alDia;
 }
 
 export function fecha(iso: string) {

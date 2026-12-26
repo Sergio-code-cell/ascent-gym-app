@@ -490,6 +490,20 @@ export function metricasProgreso(tipo: TipoEjercicio): MetricaProgreso[] {
   }
 }
 
+// Ejercicios de peso corporal (dominadas, fondos...): lo que mejora son las repeticiones.
+// Las gráficas de peso solo salen si alguna vez se ha hecho con lastre.
+export function metricasCorporal(sesiones: SesionEjercicio[]): MetricaProgreso[] {
+  const conLastre = sesiones.some((s) => validas(s.series).some((x) => (x.peso_kg ?? 0) > 0));
+  const [maximas, total] = metricasProgreso('reps');
+  if (!conLastre) return [maximas, total];
+  // Con tres opciones hacen falta nombres cortos para que quepan.
+  return [
+    { ...maximas, texto: 'Máx. reps' },
+    { ...total, texto: 'Reps totales' },
+    { ...metricasProgreso('peso_reps')[0], clave: 'lastre', texto: 'Lastre máx.' },
+  ];
+}
+
 export type PuntoProgreso = { x: number; y: number; inicio: string };
 
 // Un punto por sesión, de más antigua a más reciente. "desde" deja fuera lo anterior a esa fecha.

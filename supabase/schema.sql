@@ -60,7 +60,11 @@ create table exercises (
   equipamiento          text,
   tipo                  tipo_ejercicio not null default 'peso_reps',
   gif_url               text,
-  instrucciones         text,
+  imagen_url            text,                 -- miniatura
+  instrucciones         text,                 -- texto libre (ejercicios propios)
+  pasos                 text[] not null default '{}', -- instrucciones paso a paso (catálogo)
+  parte_cuerpo          text,
+  nombre_en             text,                 -- nombre original, para buscar también en inglés
   created_at            timestamptz not null default now()
 );
 create index on exercises (owner_id);
@@ -287,6 +291,14 @@ grant select, insert, update, delete on
   public.personal_records,
   public.body_measurements
 to authenticated;
+
+
+-- =====================================================================
+-- GIFS Y MINIATURAS DEL CATÁLOGO: bucket público "ejercicios" (los sube scripts/importar.py)
+-- =====================================================================
+insert into storage.buckets (id, name, public)
+values ('ejercicios', 'ejercicios', true)
+on conflict (id) do nothing;
 
 
 -- =====================================================================

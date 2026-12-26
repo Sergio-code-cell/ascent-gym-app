@@ -27,6 +27,14 @@ export function aNumeroONulo(texto: string) {
   return n > 0 ? n : null;
 }
 
+// Ejercicios que se hacen con el propio cuerpo (dominadas, abdominales...): no hace falta poner peso.
+// Si se usa lastre se puede añadir, pero no se pide. Los "asistidos" del catálogo son casi todos
+// estiramientos y abdominales con ayuda de otra persona, así que tampoco llevan peso.
+export function esCorporal(equipamiento: string | null | undefined) {
+  const e = (equipamiento ?? '').trim().toLowerCase();
+  return e === 'peso corporal' || e === 'asistido';
+}
+
 export const nuevaClave = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 // Una serie nueva copia el peso y las reps de la anterior.

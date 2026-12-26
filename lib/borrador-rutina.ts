@@ -25,6 +25,7 @@ const vacio = (): Borrador => ({
 const almacen = crearAlmacen(vacio);
 
 export const useBorrador = almacen.usar;
+export const leerBorrador = almacen.leer;
 
 export function abrirBorrador(datos: Partial<Omit<Borrador, 'entreno'>> & { ejercicios?: EjercicioEntreno[] }) {
   const { ejercicios, ...resto } = datos;

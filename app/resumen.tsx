@@ -9,6 +9,7 @@ import { mayuscula } from '@/lib/ejercicios';
 import { fecha, obtenerEntreno, textoSerie, type EntrenoGuardado } from '@/lib/historial';
 import { cuentaParaRecords, unRmEstimado } from '@/lib/records';
 import { colors, spacing } from '@/lib/theme';
+import { esCorporal } from '@/lib/util-entreno';
 import { mensajeError } from '@/lib/errores';
 
 const kg = (n: number) => `${n.toLocaleString('es-ES')} kg`;
@@ -56,7 +57,11 @@ export default function Resumen() {
   }
 
   const conRecords = entreno.workout_exercises.filter((e) => e.workout_sets.some((x) => x.es_pr || x.es_rec));
-  const conRm = entreno.workout_exercises.map((e) => ({ e, rm: mejorRm(e) })).filter((x) => x.rm > 0);
+  // En los de peso corporal el peso apuntado es solo el lastre: con eso el 1RM no diría nada.
+  const conRm = entreno.workout_exercises
+    .filter((e) => !esCorporal(e.exercises?.equipamiento))
+    .map((e) => ({ e, rm: mejorRm(e) }))
+    .filter((x) => x.rm > 0);
   // Solo los ejercicios de peso y repeticiones tienen avisos de progresión.
   const paraAvisos = entreno.workout_exercises
     .filter((e) => e.exercises?.tipo === 'peso_reps')

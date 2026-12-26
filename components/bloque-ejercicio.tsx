@@ -10,7 +10,10 @@ import { avisar, confirmar } from '@/lib/avisos';
 import { mayuscula } from '@/lib/ejercicios';
 import type { TipoEjercicio } from '@/lib/ejercicios';
 import type { SerieGuardada } from '@/lib/historial';
+import type { MedallaSerie } from '@/lib/records-vivo';
 import {
+  aNumero,
+  esCorporal,
   faltaAlgo,
   minutos,
   siguienteTipo,
@@ -38,6 +41,8 @@ function textoCorto(serie?: SerieGuardada) {
   return '—';
 }
 
+const textoMedalla = (m: MedallaSerie) => (m.es_pr && m.es_rec ? 'peso y volumen' : m.es_pr ? 'peso' : 'volumen');
+
 function FilaSerie({
   ejercicio,
   tipo,
@@ -45,6 +50,8 @@ function FilaSerie({
   numero,
   descanso,
   anterior,
+  conPeso,
+  medalla,
 }: {
   ejercicio: string;
   tipo: TipoEjercicio;
@@ -52,6 +59,8 @@ function FilaSerie({
   numero: number;
   descanso: number;
   anterior?: SerieGuardada;
+  conPeso: boolean; // enseñar el campo de peso (los de peso corporal no lo llevan salvo con lastre)
+  medalla?: MedallaSerie; // si la serie marcada es récord
 }) {
   const { cambiarSerie, quitarSerie, empezarDescanso, destino } = useEntreno();
   const sinCheck = destino !== 'entreno'; // editando una rutina o un entreno guardado: sin "Anterior" ni check
@@ -67,7 +76,7 @@ function FilaSerie({
   }
 
   return (
-    <View style={[s.fila, serie.hecha && !sinCheck && s.filaHecha]}>
+    <View style={[s.fila, serie.hecha && !sinCheck && s.filaHecha, !!medalla && s.filaRecord]}>
       <Pressable
         onPress={() => cambiarSerie(ejercicio, serie.clave, { tipo: siguienteTipo(serie.tipo) })}
         onLongPress={() => confirmar(`Borrar serie ${numero}`, '', 'Borrar', () => quitarSerie(ejercicio, serie.clave))}
@@ -81,7 +90,7 @@ function FilaSerie({
           {textoCorto(anterior)}
         </Text>
       )}
-      {tipo === 'peso_reps' && (
+      {conPeso && (
         <TextInput
           value={serie.peso}
           onChangeText={(peso) => cambiarSerie(ejercicio, serie.clave, { peso })}
@@ -134,12 +143,25 @@ function FilaSerie({
         />
       )}
       {!sinCheck && (
-        <Pressable onPress={marcar} accessibilityLabel={`Marcar serie ${numero}`} style={s.check}>
-          <Ionicons
-            name={serie.hecha ? 'checkmark-circle' : 'checkmark-circle-outline'}
-            size={30}
-            color={serie.hecha ? colors.rec : colors.textMuted}
-          />
+        <Pressable
+          onPress={marcar}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: serie.hecha }}
+          accessibilityLabel={`Marcar serie ${numero}${medalla ? `, récord de ${textoMedalla(medalla)}` : ''}`}
+          style={s.check}
+        >
+          {medalla ? (
+            <>
+              <Ionicons name="trophy" size={20} color={colors.pr} />
+              <Text style={s.checkRecord}>{medalla.es_pr && medalla.es_rec ? 'PR+REC' : medalla.es_pr ? 'PR' : 'REC'}</Text>
+            </>
+          ) : (
+            <Ionicons
+              name={serie.hecha ? 'checkmark-circle' : 'checkmark-circle-outline'}
+              size={30}
+              color={serie.hecha ? colors.rec : colors.textMuted}
+            />
+          )}
         </Pressable>
       )}
     </View>
@@ -155,6 +177,7 @@ type Props = {
   onAlternarSeleccion?: () => void;
   puedeSubir?: boolean;
   puedeBajar?: boolean;
+  medallas?: ReadonlyMap<string, MedallaSerie>; // series que son récord, por clave (solo en el entreno en curso)
 };
 
 export function BloqueEjercicio({
@@ -166,6 +189,7 @@ export function BloqueEjercicio({
   onAlternarSeleccion,
   puedeSubir,
   puedeBajar,
+  medallas,
 }: Props) {
   const { anadirSerie, quitarEjercicio, cambiarDescanso, cambiarNotas, moverEjercicio, quitarDeSuperserie, destino } =
     useEntreno();
@@ -186,6 +210,13 @@ export function BloqueEjercicio({
     };
   }, [ejercicio.exercise_id, sinCheck]);
   const [notasAbiertas, setNotasAbiertas] = useState(!!ejercicio.notas);
+
+  // En los de peso corporal el peso no se pide: la columna solo sale si se añade lastre (o si ya lo tiene).
+  const corporal = ejercicio.tipo === 'peso_reps' && esCorporal(ejercicio.equipamiento);
+  const [lastreAbierto, setLastreAbierto] = useState(false);
+  useEffect(() => setLastreAbierto(false), [ejercicio.exercise_id]);
+  const conPeso =
+    ejercicio.tipo === 'peso_reps' && (!corporal || lastreAbierto || ejercicio.series.some((x) => aNumero(x.peso) > 0));
 
   return (
     <View style={[s.bloque, !!ejercicio.superserie && s.bloqueEnSuperserie, !!esPrimeroDeSuperserie && s.primeroDeGrupo]}>
@@ -307,7 +338,7 @@ export function BloqueEjercicio({
           <View style={s.fila}>
             <Text style={[s.columna, s.numero]}>Serie</Text>
             {!sinCheck && <Text style={[s.columna, s.anterior]}>Anterior</Text>}
-            {ejercicio.tipo === 'peso_reps' && <Text style={[s.columna, s.encabezado]}>Kg</Text>}
+            {conPeso && <Text style={[s.columna, s.encabezado]}>{corporal ? 'Lastre (kg)' : 'Kg'}</Text>}
             {ejercicio.tipo === 'distancia_tiempo' && <Text style={[s.columna, s.encabezado]}>Metros</Text>}
             {(ejercicio.tipo === 'peso_reps' || ejercicio.tipo === 'reps') && (
               <Text style={[s.columna, s.encabezado]}>Reps</Text>
@@ -327,12 +358,21 @@ export function BloqueEjercicio({
               numero={i + 1}
               descanso={descanso}
               anterior={anterior[i]}
+              conPeso={conPeso}
+              medalla={medallas?.get(serie.clave)}
             />
           ))}
 
-          <Pressable onPress={() => anadirSerie(ejercicio.clave)} style={s.anadir}>
-            <Text style={s.anadirTexto}>+ Añadir serie</Text>
-          </Pressable>
+          <View style={s.pie}>
+            <Pressable onPress={() => anadirSerie(ejercicio.clave)} style={s.anadir}>
+              <Text style={s.anadirTexto}>+ Añadir serie</Text>
+            </Pressable>
+            {corporal && !conPeso && (
+              <Pressable onPress={() => setLastreAbierto(true)} accessibilityLabel="Añadir lastre a este ejercicio" style={s.anadir}>
+                <Text style={[s.anadirTexto, s.lastreTexto]}>+ Lastre</Text>
+              </Pressable>
+            )}
+          </View>
         </>
       )}
     </View>
@@ -381,6 +421,7 @@ const s = StyleSheet.create({
   },
   fila: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 2, borderRadius: radius.sm },
   filaHecha: { backgroundColor: 'rgba(61,220,151,0.14)' },
+  filaRecord: { backgroundColor: 'rgba(245,184,61,0.2)' },
   columna: { color: colors.textMuted, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   encabezado: { flex: 1 },
   numero: { width: 44, alignItems: 'center', justifyContent: 'center' },
@@ -398,6 +439,7 @@ const s = StyleSheet.create({
     fontWeight: '700',
   },
   check: { width: 44, height: 40, alignItems: 'center', justifyContent: 'center' },
+  checkRecord: { color: colors.pr, fontSize: 10, fontWeight: '800' },
   descanso: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
   descansoTexto: { flex: 1, color: colors.textMuted, fontSize: 14 },
   paso: {
@@ -409,6 +451,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   tiempo: { minWidth: 40, textAlign: 'center', color: colors.text, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  anadir: { alignItems: 'center', paddingVertical: spacing.md },
+  pie: { flexDirection: 'row' },
+  anadir: { flex: 1, alignItems: 'center', paddingVertical: spacing.md },
+  lastreTexto: { color: colors.textMuted },
   anadirTexto: { color: colors.accent, fontSize: 15, fontWeight: '700' },
 });

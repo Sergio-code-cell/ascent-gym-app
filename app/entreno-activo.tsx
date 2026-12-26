@@ -6,8 +6,10 @@ import { BloqueEjercicio } from '@/components/bloque-ejercicio';
 import { Boton, Texto } from '@/components/ui';
 import { WidgetSpotify } from '@/components/widget-spotify';
 import { avisar, confirmar } from '@/lib/avisos';
+import { useAjustesGenerales } from '@/lib/ajustes';
 import { resumen, useEntreno } from '@/lib/entreno';
-import { colors, radius, spacing } from '@/lib/theme';
+import { useMedallasEnVivo } from '@/lib/usar-medallas-vivo';
+import { colors, margenCabecera, radius, spacing } from '@/lib/theme';
 
 function duracion(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -44,6 +46,8 @@ export default function EntrenoEnCurso() {
   const { entreno, cargado, descartar, agruparSuperserie } = useEntreno();
   const [seleccionando, setSeleccionando] = useState(false);
   const [elegidos, setElegidos] = useState<string[]>([]);
+  const { recordsAlMarcar } = useAjustesGenerales();
+  const medallas = useMedallasEnVivo(entreno?.ejercicios, recordsAlMarcar);
 
   if (!entreno) {
     return (
@@ -117,6 +121,7 @@ export default function EntrenoEnCurso() {
               onAlternarSeleccion={() => alternarEleccion(e.clave)}
               puedeSubir={!seleccionando && i > 0}
               puedeBajar={!seleccionando && i < entreno.ejercicios.length - 1}
+              medallas={medallas}
             />
           );
         })}
@@ -174,6 +179,7 @@ const s = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   terminar: {
+    marginRight: margenCabecera,
     backgroundColor: colors.silver,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,

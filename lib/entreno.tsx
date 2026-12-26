@@ -5,10 +5,10 @@ import { ajustesGenerales } from './ajustes';
 import { useAuth } from './auth';
 import type { EjercicioResumen, TipoEjercicio } from './ejercicios';
 import { sonarFinDescanso } from './sonido';
-import { aNumero, nuevaClave, nuevaSerie } from './util-entreno';
+import { aNumero, esCorporal, nuevaClave, nuevaSerie } from './util-entreno';
 
 // Estas utilidades viven en util-entreno.ts; se reexportan para no cambiar los imports que ya existen.
-export { aNumero, aNumeroONulo, DESCANSO_POR_DEFECTO, faltaAlgo, minutos } from './util-entreno';
+export { aNumero, aNumeroONulo, DESCANSO_POR_DEFECTO, esCorporal, faltaAlgo, minutos } from './util-entreno';
 
 export type TipoSerie = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
 const ORDEN_TIPOS: TipoSerie[] = ['normal', 'calentamiento', 'dropset', 'fallo'];
@@ -34,6 +34,7 @@ export type EjercicioEntreno = {
   nombre: string;
   imagen_url: string | null;
   tipo: TipoEjercicio;
+  equipamiento?: string | null; // para saber si es de peso corporal (falta en entrenos empezados con una versión anterior)
   series: Serie[];
   descanso?: number; // segundos; 0 = sin temporizador
   notas?: string;
@@ -88,6 +89,7 @@ export function crearAcciones(cambiar: Cambiar) {
             nombre: e.nombre,
             imagen_url: e.imagen_url,
             tipo: e.tipo,
+            equipamiento: e.equipamiento,
             series: [nuevaSerie()],
           })),
         ],
@@ -159,7 +161,8 @@ export function crearAcciones(cambiar: Cambiar) {
         }
         return { ...entreno, ejercicios };
       }),
-    // Cambia de ejercicio conservando series, notas y descanso; se reinicia el tipo de cada serie.
+    // Cambia de ejercicio conservando series, notas y descanso.
+    // Al pasar a uno de peso corporal se quita el peso: los kilos del press banca no son el lastre de una dominada.
     sustituirEjercicio: (clave: string, nuevo: EjercicioResumen) =>
       cambiarEjercicio(clave, (e) => ({
         ...e,
@@ -167,6 +170,9 @@ export function crearAcciones(cambiar: Cambiar) {
         nombre: nuevo.nombre,
         imagen_url: nuevo.imagen_url,
         tipo: nuevo.tipo,
+        equipamiento: nuevo.equipamiento,
+        series:
+          esCorporal(nuevo.equipamiento) && !esCorporal(e.equipamiento) ? e.series.map((s) => ({ ...s, peso: '' })) : e.series,
       })),
   };
 }

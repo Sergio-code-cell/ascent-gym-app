@@ -6,23 +6,23 @@ type Ejercicio = EntrenoGuardado['workout_exercises'][number];
 const volumen = (s: SerieGuardada) => (s.peso_kg ?? 0) * (s.reps ?? 0);
 
 // La mejor serie de un ejercicio, sin contar el calentamiento (salvo que solo haya calentamiento).
-// Peso y reps: la de más volumen (peso × reps); reps: la de más reps; tiempo: la más larga; distancia: la más lejana.
+// Peso y reps: la de más volumen (peso × reps), y sin peso la de más reps; reps: la de más reps; tiempo: la más larga; distancia: la más lejana.
 export function mejorSerie(ejercicio: Ejercicio): SerieGuardada | null {
   const todas = ejercicio.workout_sets;
   const validas = todas.filter((s) => s.tipo_serie !== 'calentamiento');
   const lista = validas.length > 0 ? validas : todas;
   const tipo = ejercicio.exercises?.tipo ?? 'peso_reps';
 
-  const valor = (s: SerieGuardada): [number, number] => {
+  const valor = (s: SerieGuardada): [number, number, number] => {
     switch (tipo) {
       case 'peso_reps':
-        return [volumen(s), s.peso_kg ?? 0];
+        return [volumen(s), s.peso_kg ?? 0, s.reps ?? 0]; // sin peso (dominadas...) deciden las reps
       case 'reps':
-        return [s.reps ?? 0, 0];
+        return [s.reps ?? 0, 0, 0];
       case 'tiempo':
-        return [s.duracion_s ?? 0, 0];
+        return [s.duracion_s ?? 0, 0, 0];
       case 'distancia_tiempo':
-        return [s.distancia_m ?? 0, s.duracion_s ?? 0];
+        return [s.distancia_m ?? 0, s.duracion_s ?? 0, 0];
     }
   };
 
@@ -32,9 +32,10 @@ export function mejorSerie(ejercicio: Ejercicio): SerieGuardada | null {
       mejor = s;
       continue;
     }
-    const [a1, a2] = valor(s);
-    const [b1, b2] = valor(mejor);
-    if (a1 > b1 || (a1 === b1 && a2 > b2)) mejor = s;
+    const a = valor(s);
+    const b = valor(mejor);
+    const i = a.findIndex((n, k) => n !== b[k]); // el primer criterio en el que no empatan
+    if (i >= 0 && a[i] > b[i]) mejor = s;
   }
   return mejor;
 }

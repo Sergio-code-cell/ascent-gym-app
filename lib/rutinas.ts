@@ -5,7 +5,7 @@ import { supabase } from './supabase';
 export type Carpeta = { id: string; nombre: string; orden: number };
 
 const CAMPOS_RUTINA =
-  'id, nombre, notas, folder_id, orden, dia_semana, routine_exercises(id, orden, exercise_id, descanso_segundos, notas, superserie, exercises(nombre, imagen_url, tipo), routine_sets(orden, tipo_serie, reps_objetivo, peso_objetivo))';
+  'id, nombre, notas, folder_id, orden, dia_semana, routine_exercises(id, orden, exercise_id, descanso_segundos, notas, superserie, exercises(nombre, imagen_url, tipo, equipamiento), routine_sets(orden, tipo_serie, reps_objetivo, peso_objetivo))';
 
 async function usuarioActual() {
   const usuario = (await supabase.auth.getSession()).data.session?.user.id;

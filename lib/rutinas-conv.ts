@@ -26,7 +26,8 @@ export type EjercicioRutinaDB = {
   descanso_segundos: number;
   notas: string | null;
   superserie: number | null;
-  exercises: { nombre: string; imagen_url: string | null; tipo: TipoEjercicio } | null;
+  // equipamiento no viene en las rutinas de un amigo (solo se miran, no se entrenan)
+  exercises: { nombre: string; imagen_url: string | null; tipo: TipoEjercicio; equipamiento?: string | null } | null;
   routine_sets: SerieRutinaDB[];
 };
 
@@ -81,6 +82,7 @@ export function rutinaAEjercicios(rutina: RutinaDB): EjercicioEntreno[] {
         nombre: e.exercises?.nombre ?? 'Ejercicio',
         imagen_url: e.exercises?.imagen_url ?? null,
         tipo,
+        equipamiento: e.exercises?.equipamiento ?? null,
         series: series.length > 0 ? series : [nuevaSerie()], // un ejercicio sin series no se puede rellenar
         descanso: e.descanso_segundos,
         notas: e.notas ?? undefined,
@@ -140,6 +142,7 @@ export function guardadoAEjercicios(entreno: EntrenoGuardado): EjercicioEntreno[
         nombre: e.exercises?.nombre ?? 'Ejercicio',
         imagen_url: e.exercises?.imagen_url ?? null,
         tipo,
+        equipamiento: e.exercises?.equipamiento ?? null,
         series: series.length > 0 ? series : [nuevaSerie()],
         notas: e.notas ?? undefined,
         superserie: e.superserie,

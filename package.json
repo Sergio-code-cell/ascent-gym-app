@@ -39,7 +39,9 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "web:exportar": "expo export --platform web --clear",
+    "web:publicar": "npm run web:exportar && npx eas-cli@latest deploy --prod"
   },
   "private": true
 }
