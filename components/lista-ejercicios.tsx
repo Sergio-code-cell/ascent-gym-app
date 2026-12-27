@@ -2,13 +2,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { DibujoEquipo } from '@/components/dibujo-equipo';
+import { DibujoMusculo } from '@/components/dibujo-musculo';
 import { Filtro } from '@/components/filtro';
 import { Boton, Texto } from '@/components/ui';
 import { mayuscula, normalizar, useCatalogo, type EjercicioResumen } from '@/lib/ejercicios';
+import { opcionesEnOrden, ORDEN_EQUIPOS, ORDEN_MUSCULOS } from '@/lib/orden-catalogo';
 import { colors, radius, spacing } from '@/lib/theme';
 
-function valoresUnicos(valores: (string | null)[]) {
-  return [...new Set(valores.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b, 'es'));
+// Cuántos ejercicios hay de cada valor.
+function contar(valores: (string | null)[]) {
+  const cuentas = new Map<string, number>();
+  for (const v of valores) if (v) cuentas.set(v, (cuentas.get(v) ?? 0) + 1);
+  return cuentas;
 }
 
 type Props = {
@@ -54,8 +60,17 @@ export function ListaEjercicios({ onPulsar, seleccionados }: Props) {
   const [equipo, setEquipo] = useState<string | null>(null);
   const textoDiferido = useDeferredValue(texto);
 
-  const musculos = useMemo(() => valoresUnicos(lista.map((e) => e.musculo_principal)), [lista]);
-  const equipos = useMemo(() => valoresUnicos(lista.map((e) => e.equipamiento)), [lista]);
+  const musculos = useMemo(() => opcionesEnOrden(lista.map((e) => e.musculo_principal), ORDEN_MUSCULOS), [lista]);
+  const equipos = useMemo(() => opcionesEnOrden(lista.map((e) => e.equipamiento), ORDEN_EQUIPOS), [lista]);
+  // Los números de cada filtro tienen en cuenta lo elegido en el otro: con "polea", cuántos hay de pecho en polea.
+  const porMusculo = useMemo(
+    () => contar(lista.filter((e) => !equipo || e.equipamiento === equipo).map((e) => e.musculo_principal)),
+    [lista, equipo]
+  );
+  const porEquipo = useMemo(
+    () => contar(lista.filter((e) => !musculo || e.musculo_principal === musculo).map((e) => e.equipamiento)),
+    [lista, musculo]
+  );
 
   const filtrados = useMemo(() => {
     // Cada palabra debe aparecer, en cualquier orden.
@@ -85,8 +100,22 @@ export function ListaEjercicios({ onPulsar, seleccionados }: Props) {
           />
         </View>
         <View style={s.filtros}>
-          <Filtro titulo="Músculo" opciones={musculos} valor={musculo} onCambio={setMusculo} />
-          <Filtro titulo="Equipamiento" opciones={equipos} valor={equipo} onCambio={setEquipo} />
+          <Filtro
+            titulo="Músculo"
+            opciones={musculos}
+            valor={musculo}
+            onCambio={setMusculo}
+            dibujo={(m, alto) => <DibujoMusculo musculo={m} alto={alto} />}
+            cuentas={porMusculo}
+          />
+          <Filtro
+            titulo="Equipamiento"
+            opciones={equipos}
+            valor={equipo}
+            onCambio={setEquipo}
+            dibujo={(e, alto) => <DibujoEquipo equipo={e} alto={alto} />}
+            cuentas={porEquipo}
+          />
         </View>
       </View>
 

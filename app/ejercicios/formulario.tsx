@@ -1,16 +1,15 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { DibujoEquipo } from '@/components/dibujo-equipo';
+import { DibujoMusculo } from '@/components/dibujo-musculo';
 import { Filtro } from '@/components/filtro';
 import { Boton, Campo } from '@/components/ui';
 import { avisar } from '@/lib/avisos';
 import { guardarEjercicio, mayuscula, obtenerEjercicio, TIPOS_EJERCICIO, useCatalogo, type TipoEjercicio } from '@/lib/ejercicios';
+import { opcionesEnOrden, ORDEN_EQUIPOS, ORDEN_MUSCULOS } from '@/lib/orden-catalogo';
 import { colors, radius, spacing } from '@/lib/theme';
 import { mensajeError } from '@/lib/errores';
-
-function valoresUnicos(valores: (string | null)[]) {
-  return [...new Set(valores.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b, 'es'));
-}
 
 // Sin id crea un ejercicio nuevo; con id edita uno tuyo.
 export default function FormularioEjercicio() {
@@ -44,8 +43,8 @@ export default function FormularioEjercicio() {
   }, [id]);
 
   // Las opciones salen de los valores que ya hay en el catálogo.
-  const musculos = valoresUnicos(lista.map((e) => e.musculo_principal));
-  const equipos = valoresUnicos(lista.map((e) => e.equipamiento));
+  const musculos = opcionesEnOrden(lista.map((e) => e.musculo_principal), ORDEN_MUSCULOS);
+  const equipos = opcionesEnOrden(lista.map((e) => e.equipamiento), ORDEN_EQUIPOS);
 
   function alternar(valor: string) {
     setSecundarios((actuales) =>
@@ -105,14 +104,30 @@ export default function FormularioEjercicio() {
           <View style={s.grupo}>
             <Text style={s.etiqueta}>Músculo principal</Text>
             <View style={s.fila}>
-              <Filtro titulo="Elegir músculo" opciones={musculos} valor={musculo} onCambio={setMusculo} textoNinguno={null} />
+              <Filtro
+                titulo="Elegir músculo"
+                tituloLista="Músculo principal"
+                opciones={musculos}
+                valor={musculo}
+                onCambio={setMusculo}
+                textoNinguno={null}
+                dibujo={(m, alto) => <DibujoMusculo musculo={m} alto={alto} />}
+              />
             </View>
           </View>
 
           <View style={s.grupo}>
             <Text style={s.etiqueta}>Equipamiento</Text>
             <View style={s.fila}>
-              <Filtro titulo="Sin equipamiento" opciones={equipos} valor={equipo} onCambio={setEquipo} textoNinguno="Sin equipamiento" />
+              <Filtro
+                titulo="Sin equipamiento"
+                tituloLista="Equipamiento"
+                opciones={equipos}
+                valor={equipo}
+                onCambio={setEquipo}
+                textoNinguno="Sin equipamiento"
+                dibujo={(e, alto) => <DibujoEquipo equipo={e} alto={alto} />}
+              />
             </View>
           </View>
 
