@@ -1,8 +1,9 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarraDescanso } from '@/components/barra-descanso';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
+import { ListaOrdenable } from '@/components/lista-ordenable';
 import { Boton, Texto } from '@/components/ui';
 import { WidgetSpotify } from '@/components/widget-spotify';
 import { avisar, confirmar } from '@/lib/avisos';
@@ -43,7 +44,7 @@ function letraGrupo(grupos: number[], grupo: number) {
 }
 
 export default function EntrenoEnCurso() {
-  const { entreno, cargado, descartar, agruparSuperserie } = useEntreno();
+  const { entreno, cargado, descartar, agruparSuperserie, ordenarEjercicios } = useEntreno();
   const [seleccionando, setSeleccionando] = useState(false);
   const [elegidos, setElegidos] = useState<string[]>([]);
   const { recordsAlMarcar } = useAjustesGenerales();
@@ -106,7 +107,7 @@ export default function EntrenoEnCurso() {
 
       <WidgetSpotify />
 
-      <ScrollView contentContainerStyle={s.contenido} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <ListaOrdenable ejercicios={entreno.ejercicios} onOrdenar={ordenarEjercicios} contentContainerStyle={s.contenido}>
         {entreno.ejercicios.length === 0 && <Texto apagado>Añade un ejercicio para empezar.</Texto>}
         {entreno.ejercicios.map((e, i) => {
           const esPrimero = e.superserie != null && entreno.ejercicios[i - 1]?.superserie !== e.superserie;
@@ -119,8 +120,6 @@ export default function EntrenoEnCurso() {
               seleccionando={seleccionando}
               seleccionado={elegidos.includes(e.clave)}
               onAlternarSeleccion={() => alternarEleccion(e.clave)}
-              puedeSubir={!seleccionando && i > 0}
-              puedeBajar={!seleccionando && i < entreno.ejercicios.length - 1}
               medallas={medallas}
             />
           );
@@ -161,7 +160,7 @@ export default function EntrenoEnCurso() {
             />
           </>
         )}
-      </ScrollView>
+      </ListaOrdenable>
 
       {entreno.descanso && <BarraDescanso descanso={entreno.descanso} />}
     </KeyboardAvoidingView>

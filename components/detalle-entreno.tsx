@@ -6,11 +6,9 @@ import { Medalla } from '@/components/medalla';
 import { ResumenMedallas } from '@/components/tarjeta-entreno';
 import { Tarjeta, Texto, Titulo } from '@/components/ui';
 import { mayuscula } from '@/lib/ejercicios';
-import { fecha, textoSerie, type EntrenoGuardado } from '@/lib/historial';
+import { fecha, textoSerieConLado, type EntrenoGuardado } from '@/lib/historial';
 import { colors, radius, spacing } from '@/lib/theme';
-
-const LETRA_TIPO: Record<string, string> = { calentamiento: 'W', dropset: 'D', fallo: 'F' };
-const COLOR_TIPO: Record<string, string> = { calentamiento: colors.pr, dropset: colors.dropset, fallo: colors.danger };
+import { tipoSerie } from '@/lib/tipos-serie';
 
 function letraGrupo(grupos: number[], grupo: number) {
   return String.fromCharCode(65 + grupos.indexOf(grupo));
@@ -54,10 +52,10 @@ export function DetalleEntreno({ entreno, soloLectura = false }: { entreno: Entr
             {e.notas && <Texto apagado>{e.notas}</Texto>}
             {e.workout_sets.map((serie, i) => (
               <View key={serie.orden} style={s.serie}>
-                <Text style={[s.numero, serie.tipo_serie !== 'normal' && { color: COLOR_TIPO[serie.tipo_serie] }]}>
-                  {serie.tipo_serie !== 'normal' ? LETRA_TIPO[serie.tipo_serie] : i + 1}
+                <Text style={[s.numero, serie.tipo_serie !== 'normal' && { color: tipoSerie(serie.tipo_serie).color }]}>
+                  {tipoSerie(serie.tipo_serie).letra ?? i + 1}
                 </Text>
-                <Text style={s.marca}>{textoSerie(serie)}</Text>
+                <Text style={s.marca}>{textoSerieConLado(serie)}</Text>
                 {serie.es_pr && <Medalla tipo="pr" />}
                 {serie.es_rec && <Medalla tipo="rec" />}
               </View>

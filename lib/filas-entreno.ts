@@ -21,6 +21,7 @@ export function filaSerie(e: EjercicioEntreno, s: Serie, orden: number) {
     duracion_s: e.tipo === 'tiempo' || e.tipo === 'distancia_tiempo' ? aNumeroONulo(s.duracion) : null,
     distancia_m: e.tipo === 'distancia_tiempo' ? aNumeroONulo(s.distancia) : null,
     tipo_serie: s.tipo,
+    lado: s.lado ?? null,
     completada: true,
   };
 }

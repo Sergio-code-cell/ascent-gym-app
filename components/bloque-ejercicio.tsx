@@ -3,6 +3,8 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useAgarre } from '@/components/lista-ordenable';
+import { MenuSerie } from '@/components/menu-serie';
 import { SugerenciaSubida } from '@/components/sugerencia-subida';
 import { anteriorDe } from '@/lib/anterior';
 import { useAjustesGenerales } from '@/lib/ajustes';
@@ -16,20 +18,12 @@ import {
   esCorporal,
   faltaAlgo,
   minutos,
-  siguienteTipo,
   useEntreno,
   type EjercicioEntreno,
   type Serie,
-  type TipoSerie,
 } from '@/lib/entreno';
 import { colors, radius, spacing } from '@/lib/theme';
-
-// Letra y color de cada tipo de serie que no sea normal (como en Hevy).
-const TIPOS: Record<Exclude<TipoSerie, 'normal'>, { letra: string; color: string }> = {
-  calentamiento: { letra: 'W', color: colors.pr },
-  dropset: { letra: 'D', color: colors.dropset },
-  fallo: { letra: 'F', color: colors.danger },
-};
+import { LADO_CORTO, serieAnterior, tipoSerie } from '@/lib/tipos-serie';
 
 // Resumen corto de una serie anterior, para la columna "Anterior" (sin unidades, no hay sitio).
 function textoCorto(serie?: SerieGuardada) {
@@ -64,7 +58,8 @@ function FilaSerie({
 }) {
   const { cambiarSerie, quitarSerie, empezarDescanso, destino } = useEntreno();
   const sinCheck = destino !== 'entreno'; // editando una rutina o un entreno guardado: sin "Anterior" ni check
-  const especial = serie.tipo !== 'normal' ? TIPOS[serie.tipo] : null;
+  const { letra, color, nombre } = tipoSerie(serie.tipo);
+  const [menuAbierto, setMenuAbierto] = useState(false);
 
   function marcar() {
     if (!serie.hecha && faltaAlgo(tipo, serie)) {
@@ -75,16 +70,33 @@ function FilaSerie({
     if (!serie.hecha) empezarDescanso(descanso);
   }
 
+  function borrar() {
+    const quitar = () => quitarSerie(ejercicio, serie.clave);
+    // Una serie ya marcada en el entreno no se borra sin preguntar. Se espera a que el menú se cierre.
+    if (serie.hecha && !sinCheck) setTimeout(() => confirmar(`Borrar serie ${numero}`, 'Ya la habías marcado como hecha.', 'Borrar', quitar), 350);
+    else quitar();
+  }
+
   return (
     <View style={[s.fila, serie.hecha && !sinCheck && s.filaHecha, !!medalla && s.filaRecord]}>
       <Pressable
-        onPress={() => cambiarSerie(ejercicio, serie.clave, { tipo: siguienteTipo(serie.tipo) })}
-        onLongPress={() => confirmar(`Borrar serie ${numero}`, '', 'Borrar', () => quitarSerie(ejercicio, serie.clave))}
-        accessibilityLabel={`Tipo de la serie ${numero}, mantener pulsado para borrarla`}
-        style={s.numero}
+        onPress={() => setMenuAbierto(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`Opciones de la serie ${numero}: ${nombre}${serie.lado ? `, ${serie.lado}` : ''}`}
+        style={({ pressed }) => [s.numero, s.numeroBoton, pressed && { opacity: 0.6 }]}
       >
-        <Text style={[s.numeroTexto, especial && { color: especial.color }]}>{especial ? especial.letra : numero}</Text>
+        <Text style={[s.numeroTexto, { color }]}>{letra ?? numero}</Text>
+        {serie.lado && <Text style={s.lado}>{LADO_CORTO[serie.lado]}</Text>}
       </Pressable>
+      {menuAbierto && (
+        <MenuSerie
+          serie={serie}
+          numero={numero}
+          onCambio={(cambios) => cambiarSerie(ejercicio, serie.clave, cambios)}
+          onBorrar={borrar}
+          onCerrar={() => setMenuAbierto(false)}
+        />
+      )}
       {!sinCheck && (
         <Text style={s.anterior} numberOfLines={1}>
           {textoCorto(anterior)}
@@ -175,8 +187,6 @@ type Props = {
   seleccionando?: boolean;
   seleccionado?: boolean;
   onAlternarSeleccion?: () => void;
-  puedeSubir?: boolean;
-  puedeBajar?: boolean;
   medallas?: ReadonlyMap<string, MedallaSerie>; // series que son récord, por clave (solo en el entreno en curso)
 };
 
@@ -187,12 +197,10 @@ export function BloqueEjercicio({
   seleccionando,
   seleccionado,
   onAlternarSeleccion,
-  puedeSubir,
-  puedeBajar,
   medallas,
 }: Props) {
-  const { anadirSerie, quitarEjercicio, cambiarDescanso, cambiarNotas, moverEjercicio, quitarDeSuperserie, destino } =
-    useEntreno();
+  const { anadirSerie, quitarEjercicio, cambiarDescanso, cambiarNotas, quitarDeSuperserie, destino } = useEntreno();
+  const agarre = useAgarre(ejercicio.clave); // manteniendo pulsada la cabecera se mueve el ejercicio
   const sinCheck = destino !== 'entreno'; // editando una rutina o un entreno guardado: sin "Anterior" ni series hechas
   const conDescanso = destino !== 'edicion'; // un entreno guardado no guarda el descanso de cada ejercicio
   const { descanso: descansoDefecto } = useAjustesGenerales();
@@ -246,25 +254,16 @@ export function BloqueEjercicio({
         ) : (
           <>
             <Pressable
+              {...agarre}
               onPress={() => router.push({ pathname: '/ejercicios/[id]', params: { id: ejercicio.exercise_id } })}
               style={s.titulo}
             >
-              <Image source={ejercicio.imagen_url} style={s.miniatura} contentFit="cover" cachePolicy="memory-disk" />
-              <Text style={s.nombre} numberOfLines={2}>
+              <Image source={ejercicio.imagen_url} style={[s.miniatura, s.sinToque]} contentFit="cover" cachePolicy="memory-disk" />
+              <Text style={[s.nombre, s.sinSeleccion]} numberOfLines={2}>
                 {mayuscula(ejercicio.nombre)}
               </Text>
             </Pressable>
             <View style={s.acciones}>
-              {puedeSubir && (
-                <Pressable onPress={() => moverEjercicio(ejercicio.clave, -1)} hitSlop={8} accessibilityLabel="Subir ejercicio">
-                  <Ionicons name="chevron-up" size={20} color={colors.textMuted} />
-                </Pressable>
-              )}
-              {puedeBajar && (
-                <Pressable onPress={() => moverEjercicio(ejercicio.clave, 1)} hitSlop={8} accessibilityLabel="Bajar ejercicio">
-                  <Ionicons name="chevron-down" size={20} color={colors.textMuted} />
-                </Pressable>
-              )}
               <Pressable onPress={() => setNotasAbiertas(!notasAbiertas)} hitSlop={8} accessibilityLabel="Notas del ejercicio">
                 <Ionicons
                   name={notasAbiertas ? 'document-text' : 'document-text-outline'}
@@ -357,7 +356,7 @@ export function BloqueEjercicio({
               serie={serie}
               numero={i + 1}
               descanso={descanso}
-              anterior={anterior[i]}
+              anterior={serieAnterior(ejercicio.series, i, anterior)}
               conPeso={conPeso}
               medalla={medallas?.get(serie.clave)}
             />
@@ -407,6 +406,8 @@ const s = StyleSheet.create({
   cintaQuitar: { color: colors.bg, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm },
   titulo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  sinSeleccion: { userSelect: 'none' }, // en el navegador, mantener pulsado seleccionaría el texto
+  sinToque: { pointerEvents: 'none' }, // ...o abriría el menú de la imagen
   acciones: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   miniatura: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: '#FFFFFF' },
   nombre: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '800' },
@@ -426,7 +427,9 @@ const s = StyleSheet.create({
   encabezado: { flex: 1 },
   numero: { width: 44, alignItems: 'center', justifyContent: 'center' },
   anterior: { width: 56, color: colors.textMuted, fontSize: 13, textAlign: 'center' },
+  numeroBoton: { height: 40 },
   numeroTexto: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  lado: { color: colors.accent, fontSize: 11, fontWeight: '800' },
   campo: {
     flex: 1,
     minWidth: 0,

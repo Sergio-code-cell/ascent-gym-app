@@ -9,7 +9,7 @@ export type UltimaSesion = { inicio: string | null; series: SerieGuardada[] };
 const cache = new Map<string, Promise<UltimaSesion>>();
 const VACIA: UltimaSesion = { inicio: null, series: [] };
 
-const CAMPOS_SERIE = 'orden, peso_kg, reps, duracion_s, distancia_m, tipo_serie';
+const CAMPOS_SERIE = 'orden, peso_kg, reps, duracion_s, distancia_m, tipo_serie, lado';
 
 // Los números llegan a veces como texto ("60.00"): se convierten aquí para que las cuentas funcionen.
 const numero = (v: unknown) => (v === null || v === undefined ? null : Number(v));

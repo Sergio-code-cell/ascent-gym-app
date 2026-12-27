@@ -6,7 +6,7 @@ import { Medalla } from '@/components/medalla';
 import { ProgresionResumen } from '@/components/progresion-resumen';
 import { Boton, Tarjeta, Texto, Titulo } from '@/components/ui';
 import { mayuscula } from '@/lib/ejercicios';
-import { fecha, obtenerEntreno, textoSerie, type EntrenoGuardado } from '@/lib/historial';
+import { fecha, obtenerEntreno, textoSerieConLado, type EntrenoGuardado } from '@/lib/historial';
 import { cuentaParaRecords, unRmEstimado } from '@/lib/records';
 import { colors, spacing } from '@/lib/theme';
 import { esCorporal } from '@/lib/util-entreno';
@@ -100,7 +100,7 @@ export default function Resumen() {
                         {x.es_pr && <Medalla tipo="pr" />}
                         {x.es_rec && <Medalla tipo="rec" />}
                       </View>
-                      <Text style={s.marca}>{textoSerie(x)}</Text>
+                      <Text style={s.marca}>{textoSerieConLado(x)}</Text>
                     </View>
                   ))}
               </View>

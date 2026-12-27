@@ -2,16 +2,17 @@ import { invalidarAnterior } from './anterior';
 import type { TipoEjercicio } from './ejercicios';
 import { invalidarMarcas, recalcularSinFallar } from './records-db';
 import { supabase } from './supabase';
+import { LADO_CORTO, type Lado, type TipoSerie } from './tipos-serie';
 import { marcarCambioHistorial } from './version-historial';
 
-export type TipoSerieGuardada = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
 export type SerieGuardada = {
   orden: number;
   peso_kg: number | null;
   reps: number | null;
   duracion_s: number | null;
   distancia_m: number | null;
-  tipo_serie: TipoSerieGuardada;
+  tipo_serie: TipoSerie;
+  lado?: Lado | null; // solo en las series unilaterales
   es_pr?: boolean; // récord de peso
   es_rec?: boolean; // récord de volumen
 };
@@ -23,6 +24,11 @@ export function textoSerie(serie: SerieGuardada) {
   if (serie.reps != null) partes.push(`${serie.reps} reps`);
   if (serie.duracion_s != null) partes.push(`${serie.duracion_s} s`);
   return partes.join(' × ') || '—';
+}
+
+// Lo mismo, con el lado si la serie es unilateral: "20 kg × 10 reps · Izq".
+export function textoSerieConLado(serie: SerieGuardada) {
+  return serie.lado ? `${textoSerie(serie)} · ${LADO_CORTO[serie.lado]}` : textoSerie(serie);
 }
 
 export type EntrenoGuardado = {
@@ -45,7 +51,7 @@ export type EntrenoGuardado = {
 };
 
 const CAMPOS =
-  'id, nombre, notas, inicio, fin, volumen_total, num_records, workout_exercises(id, orden, exercise_id, notas, superserie, exercises(nombre, imagen_url, tipo, equipamiento), workout_sets(orden, peso_kg, reps, duracion_s, distancia_m, tipo_serie, es_pr, es_rec))';
+  'id, nombre, notas, inicio, fin, volumen_total, num_records, workout_exercises(id, orden, exercise_id, notas, superserie, exercises(nombre, imagen_url, tipo, equipamiento), workout_sets(orden, peso_kg, reps, duracion_s, distancia_m, tipo_serie, lado, es_pr, es_rec))';
 
 // La base de datos no garantiza el orden de las filas anidadas.
 function ordenar(entreno: EntrenoGuardado) {

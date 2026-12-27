@@ -5,16 +5,11 @@ import { ajustesGenerales } from './ajustes';
 import { useAuth } from './auth';
 import type { EjercicioResumen, TipoEjercicio } from './ejercicios';
 import { sonarFinDescanso } from './sonido';
-import { aNumero, esCorporal, nuevaClave, nuevaSerie } from './util-entreno';
+import type { Lado, TipoSerie } from './tipos-serie';
+import { aNumero, esCorporal, nuevaClave, nuevaSerie, siguienteSerie } from './util-entreno';
 
 // Estas utilidades viven en util-entreno.ts; se reexportan para no cambiar los imports que ya existen.
 export { aNumero, aNumeroONulo, DESCANSO_POR_DEFECTO, esCorporal, faltaAlgo, minutos } from './util-entreno';
-
-export type TipoSerie = 'normal' | 'calentamiento' | 'dropset' | 'fallo';
-const ORDEN_TIPOS: TipoSerie[] = ['normal', 'calentamiento', 'dropset', 'fallo'];
-export function siguienteTipo(tipo: TipoSerie): TipoSerie {
-  return ORDEN_TIPOS[(ORDEN_TIPOS.indexOf(tipo) + 1) % ORDEN_TIPOS.length];
-}
 
 // Los valores se guardan como texto, tal como se escriben ("22," mientras se teclea).
 // Según el tipo de ejercicio solo se usan algunos: peso+reps, solo reps, tiempo, o distancia+tiempo.
@@ -26,6 +21,7 @@ export type Serie = {
   distancia: string; // metros
   hecha: boolean;
   tipo: TipoSerie;
+  lado?: Lado | null; // solo en las unilaterales; null (o nada, en entrenos empezados con una versión anterior) = los dos
 };
 
 export type EjercicioEntreno = {
@@ -97,7 +93,7 @@ export function crearAcciones(cambiar: Cambiar) {
     quitarEjercicio: (clave: string) =>
       cambiar((entreno) => ({ ...entreno, ejercicios: entreno.ejercicios.filter((e) => e.clave !== clave) })),
     anadirSerie: (clave: string) =>
-      cambiarEjercicio(clave, (e) => ({ ...e, series: [...e.series, nuevaSerie(e.series.at(-1))] })),
+      cambiarEjercicio(clave, (e) => ({ ...e, series: [...e.series, siguienteSerie(e.series)] })),
     quitarSerie: (clave: string, serie: string) =>
       cambiarEjercicio(clave, (e) => ({ ...e, series: e.series.filter((s) => s.clave !== serie) })),
     cambiarSerie: (clave: string, serie: string, cambios: Partial<Serie>) =>
@@ -128,15 +124,12 @@ export function crearAcciones(cambiar: Cambiar) {
       ),
     saltarDescanso: () => cambiar((entreno) => ({ ...entreno, descanso: null })),
     cambiarNotas: (clave: string, notas: string) => cambiarEjercicio(clave, (e) => ({ ...e, notas })),
-    moverEjercicio: (clave: string, direccion: -1 | 1) =>
-      cambiar((entreno) => {
-        const i = entreno.ejercicios.findIndex((e) => e.clave === clave);
-        const j = i + direccion;
-        if (i < 0 || j < 0 || j >= entreno.ejercicios.length) return entreno;
-        const ejercicios = [...entreno.ejercicios];
-        [ejercicios[i], ejercicios[j]] = [ejercicios[j], ejercicios[i]];
-        return { ...entreno, ejercicios };
-      }),
+    // Deja los ejercicios en el orden de "claves".
+    ordenarEjercicios: (claves: string[]) =>
+      cambiar((entreno) => ({
+        ...entreno,
+        ejercicios: [...entreno.ejercicios].sort((a, b) => claves.indexOf(a.clave) - claves.indexOf(b.clave)),
+      })),
     // Agrupa los ejercicios elegidos como superserie, dejándolos uno junto a otro.
     agruparSuperserie: (claves: string[]) =>
       cambiar((entreno) => {

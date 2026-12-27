@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
+import { ListaOrdenable } from '@/components/lista-ordenable';
 import { Boton, Campo, Texto } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
 import { abrirBorrador, accionesBorrador, cambiarDatosBorrador, leerBorrador, useBorrador, type Borrador } from '@/lib/borrador-rutina';
@@ -160,7 +161,7 @@ export default function EditorRutina() {
     <EntrenoContext.Provider value={contexto}>
       <Stack.Screen options={{ title: borrador.id ? 'Editar rutina' : 'Nueva rutina' }} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.pantalla}>
-        <ScrollView contentContainerStyle={s.contenido} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ListaOrdenable ejercicios={ejercicios} onOrdenar={accionesBorrador.ordenarEjercicios} contentContainerStyle={s.contenido}>
           <Campo
             etiqueta="Nombre"
             value={borrador.nombre}
@@ -225,8 +226,6 @@ export default function EditorRutina() {
               seleccionando={seleccionando}
               seleccionado={elegidos.includes(e.clave)}
               onAlternarSeleccion={() => alternarEleccion(e.clave)}
-              puedeSubir={!seleccionando && i > 0}
-              puedeBajar={!seleccionando && i < ejercicios.length - 1}
             />
           ))}
 
@@ -264,7 +263,7 @@ export default function EditorRutina() {
               <Boton titulo="Guardar rutina" onPress={guardar} cargando={guardando} />
             </>
           )}
-        </ScrollView>
+        </ListaOrdenable>
       </KeyboardAvoidingView>
     </EntrenoContext.Provider>
   );

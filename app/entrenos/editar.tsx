@@ -5,12 +5,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
+import { ListaOrdenable } from '@/components/lista-ordenable';
 import { CampoHorario } from '@/components/campo-horario';
 import { Boton, Campo, Texto } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
@@ -162,7 +162,7 @@ export default function EditarEntreno() {
         }}
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.pantalla}>
-        <ScrollView contentContainerStyle={s.contenido} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ListaOrdenable ejercicios={ejercicios} onOrdenar={accionesEdicion.ordenarEjercicios} contentContainerStyle={s.contenido}>
           <Campo
             etiqueta="Nombre"
             value={borrador.nombre}
@@ -188,8 +188,6 @@ export default function EditarEntreno() {
               seleccionando={seleccionando}
               seleccionado={elegidos.includes(e.clave)}
               onAlternarSeleccion={() => alternarEleccion(e.clave)}
-              puedeSubir={!seleccionando && i > 0}
-              puedeBajar={!seleccionando && i < ejercicios.length - 1}
             />
           ))}
 
@@ -226,7 +224,7 @@ export default function EditarEntreno() {
               )}
             </>
           )}
-        </ScrollView>
+        </ListaOrdenable>
       </KeyboardAvoidingView>
     </EntrenoContext.Provider>
   );

@@ -1,8 +1,9 @@
 // Conversiones entre rutinas (como están en la base de datos) y ejercicios de un entreno.
 // Lógica pura, sin pantallas ni base de datos.
-import type { EjercicioEntreno, Serie, TipoSerie } from './entreno';
+import type { EjercicioEntreno, Serie } from './entreno';
 import type { TipoEjercicio } from './ejercicios';
 import type { EntrenoGuardado } from './historial';
+import type { Lado, TipoSerie } from './tipos-serie';
 import { aNumeroONulo, descansoPorDefecto, nuevaClave, nuevaSerie } from './util-entreno';
 
 // La tabla routine_sets solo tiene reps_objetivo y peso_objetivo. Para no tocar la base de datos,
@@ -15,6 +16,7 @@ import { aNumeroONulo, descansoPorDefecto, nuevaClave, nuevaSerie } from './util
 export type SerieRutinaDB = {
   orden: number;
   tipo_serie: TipoSerie;
+  lado?: Lado | null;
   reps_objetivo: number | null;
   peso_objetivo: number | null;
 };
@@ -48,13 +50,13 @@ export type FilaEjercicioRutina = {
   descanso_segundos: number;
   notas: string | null;
   superserie: number | null;
-  series: { orden: number; tipo_serie: TipoSerie; reps_objetivo: number | null; peso_objetivo: number | null }[];
+  series: { orden: number; tipo_serie: TipoSerie; lado: Lado | null; reps_objetivo: number | null; peso_objetivo: number | null }[];
 };
 
 const texto = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','));
 
 function serieDesdeObjetivo(tipo: TipoEjercicio, s: SerieRutinaDB): Serie {
-  const base = { ...nuevaSerie(), tipo: s.tipo_serie };
+  const base = { ...nuevaSerie(), tipo: s.tipo_serie, lado: s.lado ?? null };
   const reps = texto(s.reps_objetivo);
   const otro = texto(s.peso_objetivo);
   switch (tipo) {
@@ -116,7 +118,7 @@ export function ejerciciosAFilas(ejercicios: EjercicioEntreno[]): FilaEjercicioR
     descanso_segundos: Math.max(0, Math.round(e.descanso ?? descansoPorDefecto())),
     notas: e.notas?.trim() ? e.notas.trim() : null,
     superserie: e.superserie ?? null,
-    series: e.series.map((s, i) => ({ orden: i, tipo_serie: s.tipo, ...objetivo(e.tipo, s) })),
+    series: e.series.map((s, i) => ({ orden: i, tipo_serie: s.tipo, lado: s.lado ?? null, ...objetivo(e.tipo, s) })),
   }));
 }
 
@@ -131,6 +133,7 @@ export function guardadoAEjercicios(entreno: EntrenoGuardado): EjercicioEntreno[
         .map<Serie>((s) => ({
           ...nuevaSerie(),
           tipo: s.tipo_serie,
+          lado: s.lado ?? null,
           peso: tipo === 'peso_reps' ? texto(s.peso_kg) : '',
           reps: tipo === 'peso_reps' || tipo === 'reps' ? texto(s.reps) : '',
           duracion: tipo === 'tiempo' || tipo === 'distancia_tiempo' ? texto(s.duracion_s) : '',

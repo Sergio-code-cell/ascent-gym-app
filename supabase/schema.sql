@@ -115,6 +115,7 @@ create table routine_sets (
   routine_exercise_id  uuid not null references routine_exercises (id) on delete cascade,
   orden                int  not null default 0,
   tipo_serie           tipo_serie not null default 'normal',
+  lado                 text check (lado in ('izquierda', 'derecha')), -- solo en las unilaterales; null = los dos
   reps_objetivo        int  check (reps_objetivo >= 0),
   peso_objetivo        numeric(6,2) check (peso_objetivo >= 0)
 );
@@ -153,6 +154,7 @@ create table workout_sets (
   workout_exercise_id  uuid not null references workout_exercises (id) on delete cascade,
   orden                int  not null default 0,
   tipo_serie           tipo_serie not null default 'normal',
+  lado                 text check (lado in ('izquierda', 'derecha')), -- solo en las unilaterales; null = los dos
   peso_kg              numeric(6,2) check (peso_kg >= 0),
   reps                 int check (reps >= 0),
   duracion_s           int check (duracion_s >= 0),
@@ -503,7 +505,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
         'workout_sets', coalesce((
           select jsonb_agg(jsonb_build_object(
             'orden', s.orden, 'peso_kg', s.peso_kg, 'reps', s.reps, 'duracion_s', s.duracion_s,
-            'distancia_m', s.distancia_m, 'tipo_serie', s.tipo_serie, 'es_pr', s.es_pr, 'es_rec', s.es_rec
+            'distancia_m', s.distancia_m, 'tipo_serie', s.tipo_serie, 'lado', s.lado, 'es_pr', s.es_pr, 'es_rec', s.es_rec
           ) order by s.orden)
           from public.workout_sets s where s.workout_exercise_id = we.id
         ), '[]'::jsonb)
@@ -701,7 +703,7 @@ begin
             'exercises', jsonb_build_object('nombre', e.nombre, 'imagen_url', e.imagen_url, 'tipo', e.tipo),
             'routine_sets', coalesce((
               select jsonb_agg(jsonb_build_object(
-                'orden', rs.orden, 'tipo_serie', rs.tipo_serie, 'reps_objetivo', rs.reps_objetivo, 'peso_objetivo', rs.peso_objetivo
+                'orden', rs.orden, 'tipo_serie', rs.tipo_serie, 'lado', rs.lado, 'reps_objetivo', rs.reps_objetivo, 'peso_objetivo', rs.peso_objetivo
               ) order by rs.orden)
               from public.routine_sets rs where rs.routine_exercise_id = re.id
             ), '[]'::jsonb)

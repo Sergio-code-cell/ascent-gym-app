@@ -23,6 +23,7 @@ begin
 end $$;
 
 -- Las rutinas que ve un amigo: igual que en amigos.sql, pero con la lista de días.
+-- (lado-serie.sql la vuelve a crear con el lado de cada serie: si repites este archivo, ejecuta después ese.)
 create or replace function public.amigo_rutinas(p_amigo uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin

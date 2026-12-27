@@ -2,6 +2,7 @@
 // (así también las usan las conversiones de rutinas y se pueden probar aparte).
 import type { TipoEjercicio } from './ejercicios';
 import type { Serie } from './entreno';
+import { ladoContrario } from './tipos-serie';
 
 export const DESCANSO_POR_DEFECTO = 90;
 
@@ -46,7 +47,18 @@ export const nuevaSerie = (anterior?: Serie): Serie => ({
   distancia: anterior?.distancia ?? '',
   hecha: false,
   tipo: 'normal',
+  lado: null,
 });
+
+// La que sale al pulsar "+ Añadir serie": copia el peso y las reps de la última. Si la última es de un solo lado,
+// la nueva es del otro, con lo que hiciste la última vez con ese lado.
+export function siguienteSerie(series: Serie[]): Serie {
+  const ultima = series.at(-1);
+  if (!ultima?.lado) return nuevaSerie(ultima);
+  const lado = ladoContrario(ultima.lado);
+  const delMismoLado = series.filter((s) => s.lado === lado).at(-1);
+  return { ...nuevaSerie(delMismoLado ?? ultima), lado };
+}
 
 // ¿Falta algún dato para poder dar la serie por hecha?, según el tipo de ejercicio.
 export function faltaAlgo(tipo: TipoEjercicio, serie: Serie) {
