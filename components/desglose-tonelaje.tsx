@@ -143,7 +143,7 @@ function Desglose({
 const s = StyleSheet.create({
   etiquetaFila: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   etiqueta: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  valor: { color: colors.text, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  valor: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   fondo: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' },
   hoja: {
     position: 'absolute',

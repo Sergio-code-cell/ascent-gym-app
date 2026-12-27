@@ -13,7 +13,7 @@ import { colors, radius, spacing } from '@/lib/theme';
 
 const SECCIONES: { clave: Categoria; titulo: string; descripcion: string; icono: keyof typeof Ionicons.glyphMap }[] = [
   { clave: 'entrenos', titulo: 'Entrenos', descripcion: 'Sus entrenamientos, uno a uno', icono: 'barbell-outline' },
-  { clave: 'estadisticas', titulo: 'Estadísticas', descripcion: 'Tonelaje, series y reparto por músculo', icono: 'bar-chart-outline' },
+  { clave: 'estadisticas', titulo: 'Estadísticas', descripcion: 'Volumen, series y reparto por músculo', icono: 'bar-chart-outline' },
   { clave: 'records', titulo: 'Récords', descripcion: 'Sus mejores marcas de cada ejercicio', icono: 'trophy-outline' },
   { clave: 'rutinas', titulo: 'Rutinas', descripcion: 'Las rutinas que tiene guardadas', icono: 'list-outline' },
   { clave: 'cuerpo', titulo: 'Peso y medidas', descripcion: 'Cómo evoluciona su cuerpo', icono: 'body-outline' },

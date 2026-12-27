@@ -467,7 +467,7 @@ export function metricasProgreso(tipo: TipoEjercicio): MetricaProgreso[] {
         },
         {
           clave: 'volumen',
-          texto: 'Tonelaje',
+          texto: 'Volumen',
           unidad: 'kg',
           valor: (series) => suma(positivos(validas(series).map((s) => (s.peso_kg ?? 0) * (s.reps ?? 0)))),
         },

@@ -105,7 +105,7 @@ export default function Resumen() {
                   ))}
               </View>
             ))}
-            <Texto apagado>PR = más peso que nunca · REC = más tonelaje (peso × reps) en una serie.</Texto>
+            <Texto apagado>PR = más peso que nunca · REC = más volumen (peso × reps) en una serie.</Texto>
           </>
         )}
       </Tarjeta>

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing } from '@/lib/theme';
 
-// Insignia de récord: PR = récord de peso, REC = récord de tonelaje (peso × reps en una serie).
+// Insignia de récord: PR = récord de peso, REC = récord de volumen.
 export function Medalla({ tipo }: { tipo: 'pr' | 'rec' }) {
   const color = tipo === 'pr' ? colors.pr : colors.rec;
   return (

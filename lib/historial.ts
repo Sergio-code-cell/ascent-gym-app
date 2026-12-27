@@ -14,7 +14,7 @@ export type SerieGuardada = {
   tipo_serie: TipoSerie;
   lado?: Lado | null; // solo en las series unilaterales
   es_pr?: boolean; // récord de peso
-  es_rec?: boolean; // récord de tonelaje
+  es_rec?: boolean; // récord de volumen
 };
 
 export function textoSerie(serie: SerieGuardada) {
@@ -107,12 +107,9 @@ export function fecha(iso: string) {
 
 export function cifras(e: EntrenoGuardado) {
   const min = e.fin ? Math.round((Date.parse(e.fin) - Date.parse(e.inicio)) / 60000) : 0;
-  const series = e.workout_exercises.flatMap((x) => x.workout_sets);
   return {
     duracion: min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`,
-    // Volumen = series × reps; tonelaje = series × reps × peso (en la base de datos se llama volumen_total).
-    volumen: `${series.reduce((n, x) => n + (x.reps ?? 0), 0).toLocaleString('es-ES')} reps`,
-    tonelaje: `${Number(e.volumen_total).toLocaleString('es-ES')} kg`,
-    series: String(series.length),
+    volumen: `${Number(e.volumen_total).toLocaleString('es-ES')} kg`,
+    series: String(e.workout_exercises.reduce((n, x) => n + x.workout_sets.length, 0)),
   };
 }

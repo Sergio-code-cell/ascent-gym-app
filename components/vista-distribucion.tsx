@@ -101,7 +101,7 @@ export function VistaDistribucion({
               cambio={calculado.antes && diferencia(calculado.tot, calculado.antes, 'tiempo')}
             />
             <TarjetaCifra
-              etiqueta="Tonelaje"
+              etiqueta="Volumen"
               valor={volumenCorto(calculado.tot.volumen)}
               cambio={calculado.antes && diferencia(calculado.tot, calculado.antes, 'volumen')}
             />

@@ -23,7 +23,7 @@ export default function Terminar() {
 
   if (!entreno) return null;
 
-  const { series, reps, tonelaje } = resumen(entreno);
+  const { series, volumen } = resumen(entreno);
   const sinMarcar = entreno.ejercicios.reduce((n, e) => n + e.series.length, 0) - series;
   const ejercicios = ejerciciosHechos(entreno).length;
 
@@ -48,9 +48,7 @@ export default function Terminar() {
           <Texto>
             Ejercicios: {ejercicios} · Series: {series}
           </Texto>
-          <Texto>
-            Volumen: {reps.toLocaleString('es-ES')} reps · Tonelaje: {tonelaje.toLocaleString('es-ES')} kg
-          </Texto>
+          <Texto>Volumen: {volumen.toLocaleString('es-ES')} kg</Texto>
           {sinMarcar > 0 && <Texto apagado>Series sin marcar que no se guardarán: {sinMarcar}</Texto>}
         </Tarjeta>
         <Campo etiqueta="Nombre" value={nombre} onChangeText={setNombre} maxLength={60} />

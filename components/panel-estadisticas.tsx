@@ -36,7 +36,7 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
 ];
 
 const METRICAS: { valor: Metrica; texto: string; descripcion: string }[] = [
-  { valor: 'volumen', texto: 'Tonelaje', descripcion: 'Tonelaje (kg)' },
+  { valor: 'volumen', texto: 'Volumen', descripcion: 'Volumen (kg)' },
   { valor: 'series', texto: 'Series', descripcion: 'Series' },
   { valor: 'tiempo', texto: 'Tiempo', descripcion: 'Tiempo (min)' },
   { valor: 'entrenos', texto: 'Entrenos', descripcion: 'Entrenos' },
@@ -168,15 +168,15 @@ export function VistaEstadisticas({
             <View style={s.cifras}>
               <Cifra etiqueta="Entrenos" valor={String(calculado.tot.entrenos)} />
               <Cifra etiqueta="Tiempo" valor={duracionTexto(calculado.tot.segundos)} />
-              <Cifra etiqueta="Tonelaje" valor={`${numeroTexto(calculado.tot.volumen)} kg`} />
+              <Cifra etiqueta="Volumen" valor={`${numeroTexto(calculado.tot.volumen)} kg`} />
               <Cifra etiqueta="Series" valor={String(calculado.tot.series)} />
               <Cifra etiqueta="Récords" valor={String(calculado.tot.records)} />
             </View>
             {cambioVolumen !== null && (
               <Text style={[s.cambio, { color: cambioVolumen > 0 ? colors.rec : colors.textMuted }]}>
                 {cambioVolumen === 0
-                  ? `Tonelaje sin cambios frente ${FRENTE_A[periodo][parcial ? 'parcial' : 'completo']}`
-                  : `${cambioVolumen > 0 ? '▲' : '▼'} ${Math.abs(cambioVolumen)} % ${cambioVolumen > 0 ? 'más' : 'menos'} de tonelaje frente ${FRENTE_A[periodo][parcial ? 'parcial' : 'completo']}`}
+                  ? `Volumen sin cambios frente ${FRENTE_A[periodo][parcial ? 'parcial' : 'completo']}`
+                  : `${cambioVolumen > 0 ? '▲' : '▼'} ${Math.abs(cambioVolumen)} % ${cambioVolumen > 0 ? 'más' : 'menos'} de volumen frente ${FRENTE_A[periodo][parcial ? 'parcial' : 'completo']}`}
               </Text>
             )}
           </Tarjeta>
@@ -191,7 +191,7 @@ export function VistaEstadisticas({
             <Segmentos
               opciones={[
                 { valor: 'series', texto: 'Series' },
-                { valor: 'volumen', texto: 'Tonelaje' },
+                { valor: 'volumen', texto: 'Volumen' },
               ]}
               valor={metricaMusculo}
               onCambio={setMetricaMusculo}
