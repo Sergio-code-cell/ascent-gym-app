@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarraDescanso } from '@/components/barra-descanso';
 import { BloqueEjercicio } from '@/components/bloque-ejercicio';
+import { Tonelaje } from '@/components/desglose-tonelaje';
 import { ListaOrdenable } from '@/components/lista-ordenable';
 import { Boton, Texto } from '@/components/ui';
 import { WidgetSpotify } from '@/components/widget-spotify';
@@ -97,9 +98,7 @@ export default function EntrenoEnCurso() {
         <Dato etiqueta="Duración">
           <Cronometro inicio={entreno.inicio} />
         </Dato>
-        <Dato etiqueta="Volumen">
-          <Text style={s.valor}>{volumen.toLocaleString('es-ES')} kg</Text>
-        </Dato>
+        <Tonelaje total={volumen} ejercicios={entreno.ejercicios} />
         <Dato etiqueta="Series">
           <Text style={s.valor}>{series}</Text>
         </Dato>

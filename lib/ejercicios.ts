@@ -97,9 +97,62 @@ export function equipamientoDe(exerciseId: string): Promise<string | null> {
 // Pantallas que tienen que volver a cargar cuando cambia el catálogo.
 const oyentes = new Set<() => void>();
 
+// El músculo principal de unos ejercicios concretos, sin descargar el catálogo entero.
+// Se guarda en memoria mientras la app está abierta.
+const musculosPrincipales = new Map<string, string>();
+
+export function useMusculosDe(ids: string[]) {
+  const clave = [...new Set(ids)].sort().join(',');
+  const [, repintar] = useState(0);
+  const [intento, setIntento] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const faltan = clave.split(',').filter((id) => id && !musculosPrincipales.has(id));
+    if (faltan.length === 0) return;
+    let vigente = true;
+    supabase
+      .from('exercises')
+      .select('id, musculo_principal')
+      .in('id', faltan)
+      .then(({ data, error: fallo }) => {
+        for (const e of data ?? []) musculosPrincipales.set(e.id, e.musculo_principal);
+        // Los que ya no existen se quedan sin músculo, para no pedirlos una y otra vez.
+        if (!fallo) for (const id of faltan) if (!musculosPrincipales.has(id)) musculosPrincipales.set(id, '');
+        if (!vigente) return;
+        setError(fallo ? mensajeError(fallo) : null);
+        repintar((n) => n + 1);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [clave, intento]);
+
+  // Si se crea o se cambia un ejercicio propio se vacía lo guardado: hay que volver a pedirlo.
+  useEffect(() => {
+    const repetir = () => setIntento((n) => n + 1);
+    oyentes.add(repetir);
+    return () => {
+      oyentes.delete(repetir);
+    };
+  }, []);
+
+  const completo = clave.split(',').every((id) => !id || musculosPrincipales.has(id));
+  return {
+    musculos: musculosPrincipales as ReadonlyMap<string, string>,
+    cargando: !completo && !error,
+    error: completo ? null : error,
+    reintentar: () => {
+      setError(null);
+      setIntento((n) => n + 1);
+    },
+  };
+}
+
 function invalidarCatalogo() {
   cache = null;
   equipamientos.clear();
+  musculosPrincipales.clear();
   oyentes.forEach((avisar) => avisar());
 }
 

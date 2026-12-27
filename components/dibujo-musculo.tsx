@@ -40,8 +40,16 @@ const MUSCULO = '#42424D';
 const RESTO = '#2E2E36';
 const CORAZON = 'M378 430c-34-24-58-46-58-74 0-20 15-34 32-34 11 0 21 6 26 15 5-9 15-15 26-15 17 0 32 14 32 34 0 28-24 50-58 74z';
 
-// El cuerpo con un músculo del catálogo resaltado.
-export const DibujoMusculo = memo(function DibujoMusculo({ musculo, alto }: { musculo: string; alto: number }) {
+// El cuerpo con un músculo del catálogo resaltado. "tambien" resalta otros más dentro del mismo recorte.
+export const DibujoMusculo = memo(function DibujoMusculo({
+  musculo,
+  tambien = [],
+  alto,
+}: {
+  musculo: string;
+  tambien?: string[];
+  alto: number;
+}) {
   const { cara, ancho, arriba } = RECORTES[musculo] ?? ENTERO;
   const { trozos, centro } = CARAS[cara];
   const izquierda = centro - ancho / 2;
@@ -53,7 +61,7 @@ export const DibujoMusculo = memo(function DibujoMusculo({ musculo, alto }: { mu
   return (
     <Svg width={(alto * 4) / 3} height={alto} viewBox={`${izquierda} ${arriba} ${ancho} ${altura}`}>
       {visibles.map(([zona, , , , , trazo], i) => (
-        <Path key={i} d={trazo} fill={zona === musculo ? colors.accent : zona ? MUSCULO : RESTO} />
+        <Path key={i} d={trazo} fill={!zona ? RESTO : zona === musculo || tambien.includes(zona) ? colors.accent : MUSCULO} />
       ))}
       {musculo === 'sistema cardiovascular' && <Path d={CORAZON} fill={colors.accent} stroke={colors.surfaceAlt} strokeWidth={8} />}
     </Svg>
