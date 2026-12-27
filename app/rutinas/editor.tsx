@@ -14,7 +14,7 @@ import { BloqueEjercicio } from '@/components/bloque-ejercicio';
 import { Boton, Campo, Texto } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
 import { abrirBorrador, accionesBorrador, cambiarDatosBorrador, leerBorrador, useBorrador, type Borrador } from '@/lib/borrador-rutina';
-import { DIAS_SEMANA } from '@/lib/dias-rutina';
+import { alternarDia, DIAS_SEMANA } from '@/lib/dias-rutina';
 import { EntrenoContext, type Contexto } from '@/lib/entreno';
 import { obtenerEntreno } from '@/lib/historial';
 import { guardadoAEjercicios, rutinaAEjercicios } from '@/lib/rutinas-conv';
@@ -30,7 +30,7 @@ function letraGrupo(grupos: number[], grupo: number) {
 const nada = () => {};
 
 // Una "foto" del contenido, para saber si hay cambios sin guardar.
-const foto = (b: Borrador) => JSON.stringify([b.nombre, b.notas, b.carpeta, b.dia, b.entreno.ejercicios]);
+const foto = (b: Borrador) => JSON.stringify([b.nombre, b.notas, b.carpeta, b.dias, b.entreno.ejercicios]);
 
 // Crear o editar una rutina. Parámetros:
 //   id            → editar esa rutina
@@ -62,7 +62,7 @@ export default function EditorRutina() {
               nombre: r.nombre,
               notas: r.notas ?? '',
               carpeta: r.folder_id,
-              dia: r.dia_semana,
+              dias: r.dias_semana,
               ejercicios: rutinaAEjercicios(r),
             });
         } else if (desdeEntreno) {
@@ -140,7 +140,7 @@ export default function EditorRutina() {
         nombre,
         notas: borrador.notas,
         carpeta: borrador.carpeta,
-        dia: borrador.dia,
+        dias: borrador.dias,
         ejercicios,
       });
       setSalidaLibre(true);
@@ -194,14 +194,15 @@ export default function EditorRutina() {
           )}
 
           <View style={{ gap: spacing.xs }}>
-            <Text style={s.etiqueta}>Día de la semana (opcional)</Text>
+            <Text style={s.etiqueta}>Días de la semana (opcional)</Text>
             <View style={s.chipsDias}>
               {[{ valor: null as number | null, corto: 'Ninguno' }, ...DIAS_SEMANA].map((d) => {
-                const activo = borrador.dia === d.valor;
+                // "Ninguno" quita todos; cada día se pone o se quita por separado.
+                const activo = d.valor === null ? borrador.dias.length === 0 : borrador.dias.includes(d.valor);
                 return (
                   <Pressable
                     key={d.valor ?? 'ninguno'}
-                    onPress={() => cambiarDatosBorrador({ dia: d.valor })}
+                    onPress={() => cambiarDatosBorrador({ dias: d.valor === null ? [] : alternarDia(borrador.dias, d.valor) })}
                     accessibilityRole="button"
                     accessibilityState={{ selected: activo }}
                     style={[s.chip, activo && s.chipActivo]}
@@ -211,7 +212,7 @@ export default function EditorRutina() {
                 );
               })}
             </View>
-            <Text style={s.ayuda}>En Inicio, la rutina de hoy sale la primera de su carpeta.</Text>
+            <Text style={s.ayuda}>Puedes elegir varios. En Inicio, la rutina de hoy sale la primera de su carpeta.</Text>
           </View>
 
           {ejercicios.length === 0 && <Texto apagado>Añade los ejercicios de la rutina.</Texto>}

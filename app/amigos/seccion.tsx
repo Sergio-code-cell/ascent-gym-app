@@ -16,7 +16,7 @@ import {
   type RecordAmigo,
 } from '@/lib/amigos';
 import type { Categoria } from '@/lib/amigos-util';
-import { nombreDia } from '@/lib/dias-rutina';
+import { textoDias } from '@/lib/dias-rutina';
 import { mayuscula } from '@/lib/ejercicios';
 import { mensajeError } from '@/lib/errores';
 import { resumenEjercicios, type RutinaDB } from '@/lib/rutinas-conv';
@@ -168,13 +168,13 @@ function Marca({ etiqueta, valor, color }: { etiqueta: string; valor: string; co
 
 function TarjetaRutina({ rutina }: { rutina: RutinaDB }) {
   const ejercicios = resumenEjercicios(rutina);
-  const dia = nombreDia(rutina.dia_semana);
+  const dias = textoDias(rutina.dias_semana);
   return (
     <Tarjeta>
       <Text style={s.rutinaNombre}>{rutina.nombre}</Text>
-      {dia && (
+      {dias && (
         <View style={s.chipDia}>
-          <Text style={s.chipDiaTexto}>{dia}</Text>
+          <Text style={s.chipDiaTexto}>{dias}</Text>
         </View>
       )}
       {rutina.notas && <Texto apagado>{rutina.notas}</Texto>}

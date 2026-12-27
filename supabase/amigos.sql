@@ -352,7 +352,7 @@ begin
     ), '[]'::jsonb),
     'rutinas', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', r.id, 'nombre', r.nombre, 'notas', r.notas, 'folder_id', r.folder_id, 'orden', r.orden, 'dia_semana', r.dia_semana,
+        'id', r.id, 'nombre', r.nombre, 'notas', r.notas, 'folder_id', r.folder_id, 'orden', r.orden, 'dias_semana', r.dias_semana,
         'routine_exercises', coalesce((
           select jsonb_agg(jsonb_build_object(
             'id', re.id, 'orden', re.orden, 'exercise_id', re.exercise_id, 'descanso_segundos', re.descanso_segundos,

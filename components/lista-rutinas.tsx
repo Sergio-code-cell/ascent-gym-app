@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { Boton, Campo, Tarjeta, Texto } from '@/components/ui';
 import { avisar, confirmar } from '@/lib/avisos';
-import { diaDeLaSemana, nombreDia, ordenarParaInicio } from '@/lib/dias-rutina';
+import { diaDeLaSemana, ordenarParaInicio, textoDias } from '@/lib/dias-rutina';
 import { mayuscula } from '@/lib/ejercicios';
 import { useEntreno } from '@/lib/entreno';
 import { resumenEjercicios, rutinaAEjercicios, type RutinaDB } from '@/lib/rutinas-conv';
@@ -258,8 +258,8 @@ export function ListaRutinas({ modo = 'gestion' }: { modo?: 'inicio' | 'gestion'
     const ejercicios = resumenEjercicios(r);
     const maxLineas = ancho ? MAX_LINEAS_CARRUSEL : MAX_EJERCICIOS_VISIBLES;
     const resto = ejercicios.length - maxLineas;
-    const dia = nombreDia(r.dia_semana);
-    const esHoy = r.dia_semana === diaHoy;
+    const dias = textoDias(r.dias_semana);
+    const esHoy = r.dias_semana.includes(diaHoy);
     return (
       <Tarjeta key={r.id} estilo={ancho ? { width: ancho } : undefined}>
         <View style={s.cuerpoRutina}>
@@ -271,9 +271,9 @@ export function ListaRutinas({ modo = 'gestion' }: { modo?: 'inicio' | 'gestion'
               <Ionicons name="ellipsis-horizontal" size={22} color={colors.textMuted} />
             </Pressable>
           </View>
-          {dia && (
+          {dias && (
             <View style={[s.chipDia, esHoy && s.chipDiaHoy]}>
-              <Text style={[s.chipDiaTexto, esHoy && { color: colors.bg }]}>{esHoy ? `Hoy · ${dia}` : dia}</Text>
+              <Text style={[s.chipDiaTexto, esHoy && { color: colors.bg }]}>{esHoy ? `Hoy · ${dias}` : dias}</Text>
             </View>
           )}
           {ejercicios.slice(0, maxLineas).map((e) => (

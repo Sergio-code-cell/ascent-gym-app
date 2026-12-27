@@ -9,7 +9,7 @@ export type Borrador = {
   nombre: string;
   notas: string;
   carpeta: string | null;
-  dia: number | null; // día de la semana (1 = lunes ... 7 = domingo) o null
+  dias: number[]; // días de la semana (1 = lunes ... 7 = domingo); vacía = sin día
   entreno: EntrenoActivo;
 };
 
@@ -18,7 +18,7 @@ const vacio = (): Borrador => ({
   nombre: '',
   notas: '',
   carpeta: null,
-  dia: null,
+  dias: [],
   entreno: { inicio: 0, ejercicios: [] },
 });
 
@@ -32,7 +32,7 @@ export function abrirBorrador(datos: Partial<Omit<Borrador, 'entreno'>> & { ejer
   almacen.publicar({ ...vacio(), ...resto, entreno: { inicio: 0, ejercicios: ejercicios ?? [] } });
 }
 
-export function cambiarDatosBorrador(cambios: Partial<Pick<Borrador, 'nombre' | 'notas' | 'carpeta' | 'dia'>>) {
+export function cambiarDatosBorrador(cambios: Partial<Pick<Borrador, 'nombre' | 'notas' | 'carpeta' | 'dias'>>) {
   almacen.publicar({ ...almacen.leer(), ...cambios });
 }
 

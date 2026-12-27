@@ -37,7 +37,7 @@ export type RutinaDB = {
   notas: string | null;
   folder_id: string | null;
   orden: number;
-  dia_semana: number | null; // 1 = lunes ... 7 = domingo
+  dias_semana: number[]; // 1 = lunes ... 7 = domingo; vacía = sin día
   routine_exercises: EjercicioRutinaDB[];
 };
 
