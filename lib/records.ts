@@ -1,7 +1,7 @@
 // Récords de cada ejercicio. Este archivo es lógica pura (sin base de datos ni pantallas).
 //
 // - PR  = récord de peso: la serie con más peso que has hecho nunca en ese ejercicio.
-// - REC = récord de volumen: la serie con más peso × reps que has hecho nunca.
+// - REC = récord de tonelaje (en el código, "volumen"): la serie con más peso × reps que has hecho nunca.
 // - 1RM estimado: lo máximo que podrías levantar una sola vez, calculado con la fórmula de Epley.
 //
 // Solo cuentan los ejercicios de peso y reps. Las series de calentamiento no cuentan.

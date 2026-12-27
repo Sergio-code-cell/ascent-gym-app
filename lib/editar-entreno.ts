@@ -54,7 +54,7 @@ export async function actualizarEntreno(
         notas: datos.notas || null,
         inicio: datos.inicio,
         fin: datos.fin,
-        volumen_total: resumen({ inicio: 0, ejercicios }).volumen,
+        volumen_total: resumen({ inicio: 0, ejercicios }).tonelaje,
       })
       .eq('id', id);
     if (errorEntreno) throw errorEntreno;

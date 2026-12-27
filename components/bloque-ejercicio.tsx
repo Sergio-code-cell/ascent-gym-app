@@ -35,7 +35,7 @@ function textoCorto(serie?: SerieGuardada) {
   return '—';
 }
 
-const textoMedalla = (m: MedallaSerie) => (m.es_pr && m.es_rec ? 'peso y volumen' : m.es_pr ? 'peso' : 'volumen');
+const textoMedalla = (m: MedallaSerie) => (m.es_pr && m.es_rec ? 'peso y tonelaje' : m.es_pr ? 'peso' : 'tonelaje');
 
 function FilaSerie({
   ejercicio,

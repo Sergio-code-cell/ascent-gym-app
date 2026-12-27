@@ -47,18 +47,22 @@ export type EntrenoActivo = {
   rutina?: { id: string; nombre: string } | null; // la rutina de la que se ha partido, si la hay
 };
 
-// Solo cuentan las series marcadas como hechas, y solo las de peso y reps suman volumen.
+// Las cifras del entreno. Solo cuentan las series marcadas como hechas.
+// - Volumen = series × reps: todas las repeticiones, lleven peso o no.
+// - Tonelaje = series × reps × peso: solo las de peso y reps. En la base de datos se guarda como volumen_total.
 export function resumen(entreno: EntrenoActivo) {
   let series = 0;
-  let volumen = 0;
+  let reps = 0;
+  let tonelaje = 0;
   for (const ejercicio of entreno.ejercicios) {
     for (const serie of ejercicio.series) {
       if (!serie.hecha) continue;
       series++;
-      if (ejercicio.tipo === 'peso_reps') volumen += aNumero(serie.peso) * aNumero(serie.reps);
+      if (ejercicio.tipo === 'peso_reps' || ejercicio.tipo === 'reps') reps += aNumero(serie.reps);
+      if (ejercicio.tipo === 'peso_reps') tonelaje += aNumero(serie.peso) * aNumero(serie.reps);
     }
   }
-  return { series, volumen };
+  return { series, reps, tonelaje };
 }
 
 // Quien recibe los cambios: el entreno en curso, o el borrador de una rutina (ver borrador-rutina.ts).

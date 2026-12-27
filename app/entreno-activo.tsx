@@ -30,9 +30,10 @@ function Cronometro({ inicio }: { inicio: number }) {
   return <Text style={[s.valor, { color: colors.accent }]}>{duracion(ahora - inicio)}</Text>;
 }
 
-function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+// "ancho" reparte la fila: el tonelaje necesita más sitio que las series.
+function Dato({ etiqueta, ancho, children }: { etiqueta: string; ancho: number; children: React.ReactNode }) {
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: ancho }}>
       <Text style={s.etiqueta}>{etiqueta}</Text>
       {children}
     </View>
@@ -59,7 +60,7 @@ export default function EntrenoEnCurso() {
     );
   }
 
-  const { series, volumen } = resumen(entreno);
+  const { series, reps, tonelaje } = resumen(entreno);
   const grupos = [...new Set(entreno.ejercicios.map((e) => e.superserie).filter((g): g is number => !!g))];
 
   function terminar() {
@@ -95,11 +96,16 @@ export default function EntrenoEnCurso() {
         }}
       />
       <View style={s.marcador}>
-        <Dato etiqueta="Duración">
+        <Dato etiqueta="Duración" ancho={1}>
           <Cronometro inicio={entreno.inicio} />
         </Dato>
-        <Tonelaje total={volumen} ejercicios={entreno.ejercicios} />
-        <Dato etiqueta="Series">
+        <Dato etiqueta="Volumen" ancho={1.15}>
+          <Text style={s.valor} numberOfLines={1}>
+            {reps.toLocaleString('es-ES')} reps
+          </Text>
+        </Dato>
+        <Tonelaje total={tonelaje} ejercicios={entreno.ejercicios} ancho={1.45} />
+        <Dato etiqueta="Series" ancho={0.6}>
           <Text style={s.valor}>{series}</Text>
         </Dato>
       </View>
@@ -171,6 +177,7 @@ const s = StyleSheet.create({
   vacio: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   marcador: {
     flexDirection: 'row',
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -185,6 +192,6 @@ const s = StyleSheet.create({
   },
   terminarTexto: { color: colors.bg, fontSize: 15, fontWeight: '800' },
   etiqueta: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  valor: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  valor: { color: colors.text, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
   contenido: { padding: spacing.md, paddingBottom: spacing.xxl * 2, gap: spacing.md },
 });

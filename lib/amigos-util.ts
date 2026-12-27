@@ -6,7 +6,7 @@ export type Privacidad = Record<Categoria, Visibilidad>;
 
 export const CATEGORIAS: { clave: Categoria; titulo: string; descripcion: string }[] = [
   { clave: 'entrenos', titulo: 'Entrenos', descripcion: 'Tus entrenos terminados, con ejercicios, series y notas. También salen en Inicio de tus amigos.' },
-  { clave: 'estadisticas', titulo: 'Estadísticas', descripcion: 'Volumen, series, tiempo y reparto por músculo.' },
+  { clave: 'estadisticas', titulo: 'Estadísticas', descripcion: 'Tonelaje, series, tiempo y reparto por músculo.' },
   { clave: 'records', titulo: 'Récords', descripcion: 'Tus mejores marcas de cada ejercicio.' },
   { clave: 'rutinas', titulo: 'Rutinas', descripcion: 'Tus rutinas y carpetas.' },
   { clave: 'cuerpo', titulo: 'Peso y medidas', descripcion: 'Tu peso corporal y tus medidas.' },

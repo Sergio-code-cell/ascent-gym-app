@@ -10,7 +10,7 @@ export const colors = {
   silverDark: '#A9ABB3',
   accent: '#4C8DFF', // detalles, pestaña activa
   pr: '#F5B83D', // récord de peso (PR)
-  rec: '#3DDC97', // récord de volumen (REC)
+  rec: '#3DDC97', // récord de tonelaje (REC)
   danger: '#FF5A5F',
   dropset: '#9B7BFF', // tipo de serie: dropset
 };

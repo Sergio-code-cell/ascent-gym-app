@@ -36,7 +36,7 @@ export async function guardarEntreno(entreno: EntrenoActivo, nombre: string, not
     notas: notas || null,
     inicio: new Date(entreno.inicio).toISOString(),
     fin: new Date(Math.max(Date.now(), entreno.inicio)).toISOString(),
-    volumen_total: resumen(entreno).volumen,
+    volumen_total: resumen(entreno).tonelaje,
     num_records: records.totalPr + records.totalRec,
   };
   const insertar = (routine_id: string | null) =>

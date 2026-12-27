@@ -23,7 +23,7 @@ const kg = (n: number) => `${n.toLocaleString('es-ES')} kg`;
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString('es-ES')} ${n === 1 ? uno : varios}`;
 
 // El dato "Tonelaje" de la cabecera del entreno. Al pulsarlo se abre el desglose.
-export function Tonelaje({ total, ejercicios }: { total: number; ejercicios: EjercicioEntreno[] }) {
+export function Tonelaje({ total, ejercicios, ancho }: { total: number; ejercicios: EjercicioEntreno[]; ancho: number }) {
   const [abierto, setAbierto] = useState(false);
   // Se piden ya, y no al abrir: en el gimnasio puede no haber cobertura en ese momento.
   const musculos = useMusculosDe(ejercicios.map((e) => e.exercise_id));
@@ -35,13 +35,15 @@ export function Tonelaje({ total, ejercicios }: { total: number; ejercicios: Eje
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={`Tonelaje: ${kg(total)}. Ver el desglose`}
-        style={({ pressed }) => [s.dato, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [{ flex: ancho }, pressed && { opacity: 0.6 }]}
       >
         <View style={s.etiquetaFila}>
           <Text style={s.etiqueta}>Tonelaje</Text>
           <Ionicons name="chevron-down" size={12} color={colors.textMuted} />
         </View>
-        <Text style={s.valor}>{kg(total)}</Text>
+        <Text style={s.valor} numberOfLines={1}>
+          {kg(total)}
+        </Text>
       </Pressable>
       <Modal visible={abierto} transparent animationType="slide" onRequestClose={() => setAbierto(false)}>
         <Pressable style={s.fondo} onPress={() => setAbierto(false)} accessibilityLabel="Cerrar el desglose" />
@@ -139,10 +141,9 @@ function Desglose({
 }
 
 const s = StyleSheet.create({
-  dato: { flex: 1 },
   etiquetaFila: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   etiqueta: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  valor: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  valor: { color: colors.text, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
   fondo: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' },
   hoja: {
     position: 'absolute',
